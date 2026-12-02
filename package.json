@@ -1,0 +1,17 @@
+{
+  "name": "lab-mystery",
+  "private": true,
+  "description": "實驗室懸案：用電泳、血型和系譜破案的鑑識推理遊戲",
+  "type": "module",
+  "scripts": {
+    "check": "node tools/check-case.mjs",
+    "cards": "node tools/render-cards.mjs",
+    "dev": "node tools/serve.mjs",
+    "build": "node tools/build-web.mjs",
+    "summarize": "node tools/summarize-records.mjs",
+    "serve:lan": "node tools/serve-lan.mjs",
+    "shots": "node tools/build-web.mjs && powershell -NoProfile -ExecutionPolicy Bypass -File C:\\Users\\ASUS\\.claude\\tools\\run-hidden-desktop.ps1 -Cwd . -TimeoutSec 240 -Command \"node tools/screenshots.mjs > test-output\\shots.log 2>&1\" & type test-output\\shots.log",
+    "test:browser": "powershell -NoProfile -ExecutionPolicy Bypass -File C:\\Users\\ASUS\\.claude\\tools\\run-hidden-desktop.ps1 -Cwd . -TimeoutSec 300 -Command \"node tools/e2e.mjs > test-output\\e2e.log 2>&1\" & type test-output\\e2e.log",
+    "test": "node --test \"tests/*.test.mjs\""
+  }
+}

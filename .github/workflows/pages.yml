@@ -1,0 +1,52 @@
+# 推送到 main 時：先跑一致性檢查與單元測試，通過後打包成單一 HTML，發佈到 GitHub Pages。
+# 沒有任何套件相依，所以不需要 npm install。
+# 瀏覽器測試與截圖（npm run test:browser、npm run shots）需要 Windows 的隱藏桌面工具，只在老師的電腦上跑。
+
+name: 發佈到 GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: 一致性檢查
+        run: npm run check
+      - name: 單元測試
+        run: npm test
+      - name: 打包
+        run: |
+          npm run build
+          mkdir -p _site
+          cp "dist/實驗室懸案.html" _site/index.html
+          touch _site/.nojekyll
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

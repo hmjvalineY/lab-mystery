@@ -1,0 +1,15 @@
+# 打包結果與測試輸出：由指令產生，不放進版本控制（GitHub Pages 會在雲端自己打包）
+dist/
+test-output/
+node_modules/
+*.log
+
+# 學生的作答紀錄與彙整結果（雖然只有組別代碼，仍不公開）
+試玩/*紀錄/*.json
+試玩/*紀錄/彙整結果/
+
+# 本機設定
+.claude/
+.vscode/
+Thumbs.db
+desktop.ini

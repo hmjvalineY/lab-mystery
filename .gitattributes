@@ -1,0 +1,3 @@
+# 一律用 LF 換行（Windows 與 GitHub Actions 的 Linux 一致，避免整檔變更）
+* text=auto eol=lf
+*.png binary
