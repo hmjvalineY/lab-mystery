@@ -4,7 +4,8 @@
 
 import { h, mount, rich } from "./dom.mjs";
 import { shell, narration, keepFocus, focusHeading, openSheet, shuffled } from "./ui.mjs";
-import { judge, recordRejection } from "../lib/judge.mjs";
+import { judge, recordRejection, conclusionQuestions } from "../lib/judge.mjs";
+import { benchOrder } from "./benches/registry.mjs";
 
 export function courtState(ctx) {
   const P = ctx.P;
@@ -12,8 +13,8 @@ export function courtState(ctx) {
   return P.court;
 }
 
-export function benchesDone(P) {
-  return ["blood", "pedigree", "gel"].every((b) => P.benches?.[b]?.done);
+export function benchesDone(P, C) {
+  return benchOrder(C).every((b) => P.benches?.[b]?.done);
 }
 
 /** 送審（也給教師預設進度用）。 */
@@ -48,7 +49,7 @@ export function renderCourt(ctx, { first = false } = {}) {
   const locked = st.closed;
   const byId = new Map(R.evidence.flatMap((ev) => [...ev.principles, ...ev.inferences].map((x) => [x.id, x])));
 
-  if (!benchesDone(P) && !P.teacher) {
+  if (!benchesDone(P, C) && !P.teacher) {
     mount(ctx.root, shell({
       title: "法庭", sub: ctx.sub(), onSettings: ctx.onSettings,
       main: [h("h1", { class: "lm-page-title" }, "法庭"), h("p", null, "三個實驗台都完成後，才能把鑑定報告送進法庭。")],
@@ -148,12 +149,11 @@ export function renderCourt(ctx, { first = false } = {}) {
   });
 
   // ---------- 結論 ----------
-  const fams = Object.keys(C.families);
   const conclusion = h("section", { class: `rt-card${last?.verdict === "reject" && last.ruleName === "wrongConclusion" ? " is-flagged" : ""}`, id: "sec-conclusion" },
     h("h2", { class: "lm-step-title" }, "結論"),
-    C.babies.map((b, bi) => h("fieldset", { class: "lm-choice-set" },
-      h("legend", null, `${b}屬於`),
-      h("div", { class: "lm-choice-row" }, fams.map((f) => h("label", { class: `lm-choice${st.conclusion[b] === f ? " is-selected" : ""}` },
+    conclusionQuestions(C).map(({ key: b, label, options }, bi) => h("fieldset", { class: "lm-choice-set" },
+      h("legend", null, label),
+      h("div", { class: "lm-choice-row" }, options.map((f) => h("label", { class: `lm-choice${st.conclusion[b] === f ? " is-selected" : ""}` },
         h("input", { type: "radio", name: `concl-${bi}`, id: `cc-${bi}-${f}`, value: f, checked: st.conclusion[b] === f, disabled: locked,
           onchange: () => { st.conclusion[b] = f; ctx.save(); redraw(); } }), f))),
     )),

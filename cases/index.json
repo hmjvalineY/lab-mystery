@@ -1,0 +1,150 @@
+{
+  "note": "案件清單。no 是學生看到的案號；type：A 親子鑑定、B 母系尋親、C 動物案件。enabled: false 的案件不會被分配，也不會打包。產生器（tools/generate-cases.mjs）會改寫這個檔案的 case02 之後的部分。",
+  "types": {
+    "A": "親子鑑定",
+    "B": "母系尋親",
+    "C": "動物案件"
+  },
+  "cases": [
+    {
+      "id": "case01",
+      "no": 1,
+      "type": "A",
+      "title": "颱風夜的兩條手環",
+      "dir": "case01"
+    },
+    {
+      "id": "case02",
+      "no": 2,
+      "type": "A",
+      "title": "月子中心的停電夜",
+      "dir": "case02"
+    },
+    {
+      "id": "case03",
+      "no": 3,
+      "type": "A",
+      "title": "保溫箱的手環",
+      "dir": "case03"
+    },
+    {
+      "id": "case04",
+      "no": 4,
+      "type": "A",
+      "title": "跨年夜的手寫標籤",
+      "dir": "case04"
+    },
+    {
+      "id": "case05",
+      "no": 5,
+      "type": "A",
+      "title": "誤響的火警警報",
+      "dir": "case05"
+    },
+    {
+      "id": "case06",
+      "no": 6,
+      "type": "A",
+      "title": "夜市走失的孩子",
+      "dir": "case06"
+    },
+    {
+      "id": "case07",
+      "no": 7,
+      "type": "A",
+      "title": "火車站的連假",
+      "dir": "case07"
+    },
+    {
+      "id": "case08",
+      "no": 8,
+      "type": "A",
+      "title": "換系統的那個週末",
+      "dir": "case08"
+    },
+    {
+      "id": "case09",
+      "no": 9,
+      "type": "A",
+      "title": "遊樂園的藍色上衣",
+      "dir": "case09"
+    },
+    {
+      "id": "case10",
+      "no": 10,
+      "type": "A",
+      "title": "地震夜的嬰兒推車",
+      "dir": "case10"
+    },
+    {
+      "id": "case11",
+      "no": 11,
+      "type": "B",
+      "title": "兩位媽媽的照片",
+      "dir": "case11"
+    },
+    {
+      "id": "case12",
+      "no": 12,
+      "type": "B",
+      "title": "回到台灣的少年",
+      "dir": "case12"
+    },
+    {
+      "id": "case13",
+      "no": 13,
+      "type": "B",
+      "title": "泡水的檔案",
+      "dir": "case13"
+    },
+    {
+      "id": "case14",
+      "no": 14,
+      "type": "B",
+      "title": "手腕上的胎記",
+      "dir": "case14"
+    },
+    {
+      "id": "case15",
+      "no": 15,
+      "type": "B",
+      "title": "網路上的舊照片",
+      "dir": "case15"
+    },
+    {
+      "id": "case16",
+      "no": 16,
+      "type": "C",
+      "title": "林道旁的水鹿",
+      "dir": "case16"
+    },
+    {
+      "id": "case17",
+      "no": 17,
+      "type": "C",
+      "title": "步道邊的長鬃山羊",
+      "dir": "case17"
+    },
+    {
+      "id": "case18",
+      "no": 18,
+      "type": "C",
+      "title": "果園邊的穿山甲",
+      "dir": "case18"
+    },
+    {
+      "id": "case19",
+      "no": 19,
+      "type": "C",
+      "title": "獵徑上的黑熊",
+      "dir": "case19"
+    },
+    {
+      "id": "case20",
+      "no": 20,
+      "type": "C",
+      "title": "雞舍旁的石虎",
+      "dir": "case20"
+    }
+  ]
+}

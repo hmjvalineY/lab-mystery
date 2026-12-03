@@ -74,12 +74,33 @@ function rel(f) {
 const safeScript = (s) => s.replace(/<\/script/gi, "<\\/script").replace(/<!--/g, "<\\!--");
 const safeStyle = (s) => s.replace(/<\/style/gi, "<\\/style");
 
-export function buildHtml({ casePath = resolve(projectRoot, "cases/case01/case.json") } = {}) {
+/** 讀案件清單與所有啟用中的案件（含作答情境）。 */
+export function loadAllCases(casesDir = resolve(projectRoot, "cases")) {
+  const index = JSON.parse(readFileSync(resolve(casesDir, "index.json"), "utf8"));
+  const enabled = index.cases.filter((c) => c.enabled !== false);
+  const cases = {};
+  const scenarios = {};
+  for (const meta of enabled) {
+    const dir = resolve(casesDir, meta.dir);
+    cases[meta.id] = JSON.parse(readFileSync(resolve(dir, "case.json"), "utf8"));
+    if (cases[meta.id].id !== meta.id) throw new Error(`cases/${meta.dir}/case.json 的 id 是 ${cases[meta.id].id}，和清單的 ${meta.id} 不同`);
+    try {
+      scenarios[meta.id] = JSON.parse(readFileSync(resolve(dir, "judge-scenarios.json"), "utf8"));
+    } catch {
+      scenarios[meta.id] = { scenarios: [] };
+    }
+  }
+  return { index: { ...index, cases: enabled }, cases, scenarios };
+}
+
+export function buildHtml() {
   const html = readFileSync(resolve(webDir, "index.html"), "utf8");
   const css = readFileSync(resolve(webDir, "styles.css"), "utf8");
-  const caseJson = JSON.stringify(JSON.parse(readFileSync(casePath, "utf8")));
-  // 作答情境給教師選單用（和案件放在同一個資料夾）
-  const scenariosJson = JSON.stringify(JSON.parse(readFileSync(resolve(dirname(casePath), "judge-scenarios.json"), "utf8")));
+  const all = loadAllCases();
+  const indexJson = JSON.stringify(all.index);
+  const casesJson = JSON.stringify(all.cases);
+  // 作答情境給教師選單用
+  const scenariosJson = JSON.stringify(all.scenarios);
   const js = bundle(resolve(webDir, "app.mjs"));
   const stamp = new Date().toISOString().slice(0, 16).replace("T", " ");
 
@@ -91,7 +112,8 @@ export function buildHtml({ casePath = resolve(projectRoot, "cases/case01/case.j
     .replace("<title>", `<!-- 實驗室懸案　打包時間 ${stamp}；原始碼在 web/、lib/、cases/，請勿直接修改這個檔案 -->\n  <title>`)
     .replace(linkRe, () => `<style>\n${safeStyle(css)}\n</style>`)
     .replace(scriptRe, () =>
-      `<script>globalThis.__CASE__ = ${safeScript(caseJson)};</script>\n` +
+      `<script>globalThis.__CASE_INDEX__ = ${safeScript(indexJson)};</script>\n` +
+      `<script>globalThis.__CASES__ = ${safeScript(casesJson)};</script>\n` +
       `<script>globalThis.__SCENARIOS__ = ${safeScript(scenariosJson)};</script>\n` +
       `<script type="module">\nconst __m = {};\n${safeScript(js)}\n</script>`);
 }

@@ -1,0 +1,642 @@
+{
+  "note": "由 tools/generate-cases.mjs 產生。cards 每張寫 [原理, 推論]；strengths／conclusion 只寫要改的。",
+  "scenarios": [
+    {
+      "group": "正確結案",
+      "name": "最小正解：每項證物一張主卡",
+      "cards": [
+        [
+          "P1-1",
+          "I1-1"
+        ],
+        [
+          "P2-2",
+          "I2-1"
+        ],
+        [
+          "P3-1",
+          "I3-1"
+        ]
+      ],
+      "expect": {
+        "verdict": "close",
+        "annotations": []
+      }
+    },
+    {
+      "group": "正確結案",
+      "name": "正解＋全部輔助卡",
+      "cards": [
+        [
+          "P1-1",
+          "I1-1"
+        ],
+        [
+          "P2-2",
+          "I2-1"
+        ],
+        [
+          "P3-1",
+          "I3-1"
+        ],
+        [
+          "P1-1",
+          "I1-2"
+        ],
+        [
+          "P1-1",
+          "I1-3"
+        ],
+        [
+          "P2-1",
+          "I2-2"
+        ],
+        [
+          "P2-2",
+          "I2-3"
+        ],
+        [
+          "P3-2",
+          "I3-3"
+        ]
+      ],
+      "expect": {
+        "verdict": "close",
+        "annotations": []
+      }
+    },
+    {
+      "group": "瑕疵",
+      "name": "正解＋「單一位點就能排除」瑕疵卡",
+      "cards": [
+        [
+          "P1-1",
+          "I1-1"
+        ],
+        [
+          "P2-2",
+          "I2-1"
+        ],
+        [
+          "P3-1",
+          "I3-1"
+        ],
+        [
+          "P3-1",
+          "F3-1"
+        ]
+      ],
+      "expect": {
+        "verdict": "close",
+        "annotations": [
+          "F3-1"
+        ]
+      }
+    },
+    {
+      "group": "瑕疵",
+      "name": "電泳主卡搭「百分之百證明」瑕疵原理",
+      "cards": [
+        [
+          "P1-1",
+          "I1-1"
+        ],
+        [
+          "P2-2",
+          "I2-1"
+        ],
+        [
+          "P3-5",
+          "I3-1"
+        ]
+      ],
+      "expect": {
+        "verdict": "close",
+        "annotations": [
+          "P3-5"
+        ]
+      }
+    },
+    {
+      "group": "瑕疵",
+      "name": "電泳只有瑕疵卡、沒有主卡 → 缺少確認級證據",
+      "cards": [
+        [
+          "P1-1",
+          "I1-1"
+        ],
+        [
+          "P2-2",
+          "I2-1"
+        ],
+        [
+          "P3-1",
+          "F3-1"
+        ]
+      ],
+      "expect": {
+        "verdict": "reject",
+        "hole": "noConfirm"
+      }
+    },
+    {
+      "group": "漏掉證物",
+      "name": "沒有證物一的卡",
+      "cards": [
+        [
+          "P2-2",
+          "I2-1"
+        ],
+        [
+          "P3-1",
+          "I3-1"
+        ]
+      ],
+      "expect": {
+        "verdict": "reject",
+        "hole": "missing:E1"
+      }
+    },
+    {
+      "group": "漏掉證物",
+      "name": "沒有證物二的卡",
+      "cards": [
+        [
+          "P1-1",
+          "I1-1"
+        ],
+        [
+          "P3-1",
+          "I3-1"
+        ]
+      ],
+      "expect": {
+        "verdict": "reject",
+        "hole": "missing:E2"
+      }
+    },
+    {
+      "group": "漏掉證物",
+      "name": "沒有證物三的卡",
+      "cards": [
+        [
+          "P1-1",
+          "I1-1"
+        ],
+        [
+          "P2-2",
+          "I2-1"
+        ]
+      ],
+      "expect": {
+        "verdict": "reject",
+        "hole": "missing:E3"
+      }
+    },
+    {
+      "group": "推理用了誘答",
+      "name": "「彭家是 A 型和 AB 型，生不出 B 型的小柔…」",
+      "cards": [
+        [
+          "P1-1",
+          "T1-1"
+        ],
+        [
+          "P2-2",
+          "I2-1"
+        ],
+        [
+          "P3-1",
+          "I3-1"
+        ]
+      ],
+      "expect": {
+        "verdict": "reject",
+        "hole": "trap:T1-1",
+        "misconception": "GF-02"
+      }
+    },
+    {
+      "group": "推理用了誘答",
+      "name": "「小柔和呂先生一樣是 B 型，所以小柔是呂家的…」",
+      "cards": [
+        [
+          "P1-1",
+          "T1-2"
+        ],
+        [
+          "P2-2",
+          "I2-1"
+        ],
+        [
+          "P3-1",
+          "I3-1"
+        ]
+      ],
+      "expect": {
+        "verdict": "reject",
+        "hole": "trap:T1-2",
+        "misconception": "GF-25"
+      }
+    },
+    {
+      "group": "原理用了誘答",
+      "name": "證物一主卡搭「孩子的血型，一定和爸爸或媽媽其中…」",
+      "cards": [
+        [
+          "P1-2",
+          "I1-1"
+        ],
+        [
+          "P2-2",
+          "I2-1"
+        ],
+        [
+          "P3-1",
+          "I3-1"
+        ]
+      ],
+      "expect": {
+        "verdict": "reject",
+        "hole": "trap:P1-2",
+        "misconception": "GF-02"
+      }
+    },
+    {
+      "group": "原理用了誘答",
+      "name": "證物一主卡搭「血型相同，就表示有血緣關係…」",
+      "cards": [
+        [
+          "P1-3",
+          "I1-1"
+        ],
+        [
+          "P2-2",
+          "I2-1"
+        ],
+        [
+          "P3-1",
+          "I3-1"
+        ]
+      ],
+      "expect": {
+        "verdict": "reject",
+        "hole": "trap:P1-3",
+        "misconception": "GF-25"
+      }
+    },
+    {
+      "group": "原理用了誘答",
+      "name": "證物一主卡搭「A 型的人，基因型就是 AA…」",
+      "cards": [
+        [
+          "P1-4",
+          "I1-1"
+        ],
+        [
+          "P2-2",
+          "I2-1"
+        ],
+        [
+          "P3-1",
+          "I3-1"
+        ]
+      ],
+      "expect": {
+        "verdict": "reject",
+        "hole": "trap:P1-4",
+        "misconception": "GF-01"
+      }
+    },
+    {
+      "group": "推理用了誘答",
+      "name": "「小柔和彭家表哥（彭太太的哥哥的兒子）的粒線體序列…」",
+      "cards": [
+        [
+          "P1-1",
+          "I1-1"
+        ],
+        [
+          "P2-1",
+          "T2-1"
+        ],
+        [
+          "P3-1",
+          "I3-1"
+        ]
+      ],
+      "expect": {
+        "verdict": "reject",
+        "hole": "trap:T2-1",
+        "misconception": "GF-31"
+      }
+    },
+    {
+      "group": "推理用了誘答",
+      "name": "「小柔的序列和彭家外婆（彭太太的媽媽）完全一樣，所…」",
+      "cards": [
+        [
+          "P1-1",
+          "I1-1"
+        ],
+        [
+          "P2-1",
+          "T2-2"
+        ],
+        [
+          "P3-1",
+          "I3-1"
+        ]
+      ],
+      "expect": {
+        "verdict": "reject",
+        "hole": "trap:T2-2",
+        "misconception": "GF-29"
+      }
+    },
+    {
+      "group": "推理用了誘答",
+      "name": "「小柔和彭家外婆（彭太太的媽媽）完全相同，所以百分…」",
+      "cards": [
+        [
+          "P1-1",
+          "I1-1"
+        ],
+        [
+          "P2-1",
+          "T2-3"
+        ],
+        [
+          "P3-1",
+          "I3-1"
+        ]
+      ],
+      "expect": {
+        "verdict": "reject",
+        "hole": "trap:T2-3",
+        "misconception": "GF-30"
+      }
+    },
+    {
+      "group": "原理用了誘答",
+      "name": "證物二主卡搭「粒線體 DNA 和細胞核 DNA…」",
+      "cards": [
+        [
+          "P1-1",
+          "I1-1"
+        ],
+        [
+          "P2-3",
+          "I2-1"
+        ],
+        [
+          "P3-1",
+          "I3-1"
+        ]
+      ],
+      "expect": {
+        "verdict": "reject",
+        "hole": "trap:P2-3",
+        "misconception": "GF-28"
+      }
+    },
+    {
+      "group": "原理用了誘答",
+      "name": "證物二主卡搭「男性的粒線體 DNA 也會傳給他…」",
+      "cards": [
+        [
+          "P1-1",
+          "I1-1"
+        ],
+        [
+          "P2-4",
+          "I2-1"
+        ],
+        [
+          "P3-1",
+          "I3-1"
+        ]
+      ],
+      "expect": {
+        "verdict": "reject",
+        "hole": "trap:P2-4",
+        "misconception": "GF-31"
+      }
+    },
+    {
+      "group": "原理用了誘答",
+      "name": "證物二主卡搭「只有媽媽和孩子的粒線體 DNA …」",
+      "cards": [
+        [
+          "P1-1",
+          "I1-1"
+        ],
+        [
+          "P2-5",
+          "I2-1"
+        ],
+        [
+          "P3-1",
+          "I3-1"
+        ]
+      ],
+      "expect": {
+        "verdict": "reject",
+        "hole": "trap:P2-5",
+        "misconception": "GF-29"
+      }
+    },
+    {
+      "group": "推理用了誘答",
+      "name": "「小柔位點 1 只有 16 和彭先生相同，15 彭…」",
+      "cards": [
+        [
+          "P1-1",
+          "I1-1"
+        ],
+        [
+          "P2-2",
+          "I2-1"
+        ],
+        [
+          "P3-1",
+          "T3-1"
+        ]
+      ],
+      "expect": {
+        "verdict": "reject",
+        "hole": "trap:T3-1",
+        "misconception": "GF-32"
+      }
+    },
+    {
+      "group": "推理用了誘答",
+      "name": "「小柔和呂先生在位點 3 有一條相同，所以呂先生就…」",
+      "cards": [
+        [
+          "P1-1",
+          "I1-1"
+        ],
+        [
+          "P2-2",
+          "I2-1"
+        ],
+        [
+          "P3-1",
+          "T3-2"
+        ]
+      ],
+      "expect": {
+        "verdict": "reject",
+        "hole": "trap:T3-2",
+        "misconception": "GF-21"
+      }
+    },
+    {
+      "group": "原理用了誘答",
+      "name": "證物三主卡搭「只有爸爸可以比對時，孩子的兩條帶…」",
+      "cards": [
+        [
+          "P1-1",
+          "I1-1"
+        ],
+        [
+          "P2-2",
+          "I2-1"
+        ],
+        [
+          "P3-3",
+          "I3-1"
+        ]
+      ],
+      "expect": {
+        "verdict": "reject",
+        "hole": "trap:P3-3",
+        "misconception": "GF-32"
+      }
+    },
+    {
+      "group": "原理用了誘答",
+      "name": "證物三主卡搭「和某位父親共有的條帶越多，越可能…」",
+      "cards": [
+        [
+          "P1-1",
+          "I1-1"
+        ],
+        [
+          "P2-2",
+          "I2-1"
+        ],
+        [
+          "P3-4",
+          "I3-1"
+        ]
+      ],
+      "expect": {
+        "verdict": "reject",
+        "hole": "trap:P3-4",
+        "misconception": "GF-21"
+      }
+    },
+    {
+      "group": "強度標錯",
+      "name": "證物一標成「可以排除某一家」",
+      "cards": [
+        [
+          "P1-1",
+          "I1-1"
+        ],
+        [
+          "P2-2",
+          "I2-1"
+        ],
+        [
+          "P3-1",
+          "I3-1"
+        ]
+      ],
+      "strengths": {
+        "E1": "exclude"
+      },
+      "expect": {
+        "verdict": "reject",
+        "hole": "strength:E1"
+      }
+    },
+    {
+      "group": "強度標錯",
+      "name": "證物二標成「無法區分兩家」",
+      "cards": [
+        [
+          "P1-1",
+          "I1-1"
+        ],
+        [
+          "P2-2",
+          "I2-1"
+        ],
+        [
+          "P3-1",
+          "I3-1"
+        ]
+      ],
+      "strengths": {
+        "E2": "indistinguishable"
+      },
+      "expect": {
+        "verdict": "reject",
+        "hole": "strength:E2"
+      }
+    },
+    {
+      "group": "強度標錯",
+      "name": "證物三標成「無法區分兩家」",
+      "cards": [
+        [
+          "P1-1",
+          "I1-1"
+        ],
+        [
+          "P2-2",
+          "I2-1"
+        ],
+        [
+          "P3-1",
+          "I3-1"
+        ]
+      ],
+      "strengths": {
+        "E3": "indistinguishable"
+      },
+      "expect": {
+        "verdict": "reject",
+        "hole": "strength:E3"
+      }
+    },
+    {
+      "group": "推理對但結論錯",
+      "name": "推論卡全對，結論選錯",
+      "cards": [
+        [
+          "P1-1",
+          "I1-1"
+        ],
+        [
+          "P2-2",
+          "I2-1"
+        ],
+        [
+          "P3-1",
+          "I3-1"
+        ]
+      ],
+      "conclusion": {
+        "小柔": "呂家"
+      },
+      "expect": {
+        "verdict": "reject",
+        "hole": "wrongConclusion"
+      }
+    }
+  ]
+}

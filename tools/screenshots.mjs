@@ -52,7 +52,21 @@ const SHOTS = [
   { name: "27-結案頁-一次結案", query: "?teacher=1&preset=closed", hash: "#/closed", size: [390, 1500] },
   { name: "28-結案頁-深色", query: "?teacher=1&preset=reviewed&theme=dark", hash: "#/closed", size: [390, 1900] },
   { name: "29-證物袋-已結案", query: "?teacher=1&preset=closed", hash: "#/bag", size: [390, 1200] },
-  { name: "30-教師選單", query: "?teacher=1", hash: "#/teacher", size: [390, 2200] },
+  { name: "30-教師選單", query: "?teacher=1", hash: "#/teacher", size: [390, 2600] },
+  { name: "31-第6案-簡報", query: "?teacher=1&case=case06", hash: "#/briefing", size: [390, 1300] },
+  { name: "32-第6案-系譜台完成", query: "?teacher=1&case=case06&preset=pedigree", hash: "#/bench/pedigree", size: [390, 2300] },
+  { name: "33-第6案-電泳台完成", query: "?teacher=1&case=case06&preset=gel", hash: "#/bench/gel", size: [390, 1900] },
+  { name: "34-第8案-法庭退回", query: "?teacher=1&case=case08&preset=rejected", hash: "#/court", size: [390, 2500] },
+  { name: "35-第11案-序列比對台", query: "?teacher=1&case=case11&preset=blood", hash: "#/bench/sequence", size: [390, 2000] },
+  { name: "36-第11案-序列比對完成", query: "?teacher=1&case=case11&preset=sequence", hash: "#/bench/sequence", size: [390, 2400] },
+  { name: "37-第11案-電泳台完成", query: "?teacher=1&case=case11&preset=gel", hash: "#/bench/gel", size: [390, 1900] },
+  { name: "38-第11案-法庭退回", query: "?teacher=1&case=case11&preset=rejected", hash: "#/court", size: [390, 2500] },
+  { name: "39-第16案-蠅蛆發育台", query: "?teacher=1&case=case16", hash: "#/bench/larva", size: [390, 1300] },
+  { name: "40-第16案-蠅蛆發育台完成", query: "?teacher=1&case=case16&preset=larva", hash: "#/bench/larva", size: [390, 3600] },
+  { name: "41-第16案-條碼比對完成", query: "?teacher=1&case=case16&preset=sequence", hash: "#/bench/sequence", size: [390, 2400] },
+  { name: "42-第16案-電泳台完成", query: "?teacher=1&case=case16&preset=gel", hash: "#/bench/gel", size: [390, 1700] },
+  { name: "43-第17案-法庭退回", query: "?teacher=1&case=case17&preset=rejected", hash: "#/court", size: [390, 2600] },
+  { name: "44-第17案-結案", query: "?teacher=1&case=case17&preset=closed", hash: "#/closed", size: [390, 1800] },
 ];
 
 const browser = BROWSERS.find((b) => existsSync(b));

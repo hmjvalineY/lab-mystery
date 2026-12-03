@@ -114,6 +114,8 @@
     }
   },
 
+  "traitInfo": { "name": "G6PD 缺乏症", "short": "蠶豆症", "inheritance": "XR" },
+
   "babies": ["嬰兒甲", "嬰兒乙"],
   "families": {
     "林家": { "father": "林先生", "mother": "林太太" },
@@ -122,32 +124,32 @@
   "solution": { "嬰兒甲": "陳家", "嬰兒乙": "林家" },
 
   "people": {
-    "林先生":       { "sex": "M", "abo": "A", "g6pd": "affected", "father": "林先生的爸爸", "mother": "林先生的媽媽" },
-    "林太太":       { "sex": "F", "abo": "B", "g6pd": "normal", "father": "林太太的爸爸", "mother": "林太太的媽媽" },
-    "陳先生":       { "sex": "M", "abo": "O", "g6pd": "normal" },
-    "陳太太":       { "sex": "F", "abo": "A", "g6pd": "normal", "father": "陳太太的爸爸", "mother": "陳太太的媽媽" },
-    "嬰兒甲":       { "sex": "M", "abo": "O", "g6pd": "affected", "g6pdSource": "screening", "aliases": ["嬰兒甲"] },
-    "嬰兒乙":       { "sex": "M", "abo": "A", "g6pd": "normal", "g6pdSource": "screening", "aliases": ["嬰兒乙"] },
+    "林先生":       { "sex": "M", "abo": "A", "trait": "affected", "father": "林先生的爸爸", "mother": "林先生的媽媽" },
+    "林太太":       { "sex": "F", "abo": "B", "trait": "normal", "father": "林太太的爸爸", "mother": "林太太的媽媽" },
+    "陳先生":       { "sex": "M", "abo": "O", "trait": "normal" },
+    "陳太太":       { "sex": "F", "abo": "A", "trait": "normal", "father": "陳太太的爸爸", "mother": "陳太太的媽媽" },
+    "嬰兒甲":       { "sex": "M", "abo": "O", "trait": "affected", "traitSource": "screening", "aliases": ["嬰兒甲"] },
+    "嬰兒乙":       { "sex": "M", "abo": "A", "trait": "normal", "traitSource": "screening", "aliases": ["嬰兒乙"] },
 
-    "林先生的爸爸": { "sex": "M", "g6pd": "normal" },
-    "林先生的媽媽": { "sex": "F", "g6pd": "normal" },
-    "林太太的爸爸": { "sex": "M", "g6pd": "normal" },
-    "林太太的媽媽": { "sex": "F", "g6pd": "normal" },
-    "林太太的大弟": { "sex": "M", "g6pd": "normal", "father": "林太太的爸爸", "mother": "林太太的媽媽", "aliases": ["林太太的兩個弟弟"] },
-    "林太太的二弟": { "sex": "M", "g6pd": "normal", "father": "林太太的爸爸", "mother": "林太太的媽媽", "aliases": ["林太太的兩個弟弟"] },
+    "林先生的爸爸": { "sex": "M", "trait": "normal" },
+    "林先生的媽媽": { "sex": "F", "trait": "normal" },
+    "林太太的爸爸": { "sex": "M", "trait": "normal" },
+    "林太太的媽媽": { "sex": "F", "trait": "normal" },
+    "林太太的大弟": { "sex": "M", "trait": "normal", "father": "林太太的爸爸", "mother": "林太太的媽媽", "aliases": ["林太太的兩個弟弟"] },
+    "林太太的二弟": { "sex": "M", "trait": "normal", "father": "林太太的爸爸", "mother": "林太太的媽媽", "aliases": ["林太太的兩個弟弟"] },
 
-    "陳太太的外公": { "sex": "M", "g6pd": "affected", "aliases": ["外公"] },
-    "陳太太的外婆": { "sex": "F", "g6pd": "normal", "aliases": ["外婆"] },
-    "陳太太的媽媽": { "sex": "F", "g6pd": "normal", "father": "陳太太的外公", "mother": "陳太太的外婆" },
-    "陳太太的爸爸": { "sex": "M", "g6pd": "normal" },
-    "陳太太的哥哥": { "sex": "M", "g6pd": "affected", "father": "陳太太的爸爸", "mother": "陳太太的媽媽", "aliases": ["哥哥"] }
+    "陳太太的外公": { "sex": "M", "trait": "affected", "aliases": ["外公"] },
+    "陳太太的外婆": { "sex": "F", "trait": "normal", "aliases": ["外婆"] },
+    "陳太太的媽媽": { "sex": "F", "trait": "normal", "father": "陳太太的外公", "mother": "陳太太的外婆" },
+    "陳太太的爸爸": { "sex": "M", "trait": "normal" },
+    "陳太太的哥哥": { "sex": "M", "trait": "affected", "father": "陳太太的爸爸", "mother": "陳太太的媽媽", "aliases": ["哥哥"] }
   },
 
   "evidence": {
     "blood": {
       "expect": "indistinguishable"
     },
-    "g6pd": {
+    "xlinked": {
       "inheritance": "X-linked recessive",
       "obligateCarriers": ["陳太太的媽媽", "林先生的媽媽"],
       "expect": {
@@ -182,9 +184,9 @@
       "family": "林家", "speaker": "林先生", "role": "clue",
       "text": "我國小的時候驗出蠶豆症，從小就不能吃蠶豆、不能碰樟腦丸。我爸媽都沒有這個病。",
       "facts": [
-        { "person": "林先生", "g6pd": "affected", "mention": "驗出蠶豆症" },
-        { "person": "林先生的爸爸", "g6pd": "normal", "mention": "我爸媽" },
-        { "person": "林先生的媽媽", "g6pd": "normal", "mention": "我爸媽" }
+        { "person": "林先生", "trait": "affected", "mention": "驗出蠶豆症" },
+        { "person": "林先生的爸爸", "trait": "normal", "mention": "我爸媽" },
+        { "person": "林先生的媽媽", "trait": "normal", "mention": "我爸媽" }
       ]
     },
     {
@@ -197,11 +199,11 @@
       "family": "林家", "speaker": "林太太", "role": "clue",
       "text": "我沒有蠶豆症。我爸爸、媽媽，還有我兩個弟弟，也都沒有。",
       "facts": [
-        { "person": "林太太", "g6pd": "normal", "mention": "我沒有蠶豆症" },
-        { "person": "林太太的爸爸", "g6pd": "normal", "mention": "我爸爸" },
-        { "person": "林太太的媽媽", "g6pd": "normal", "mention": "媽媽" },
-        { "person": "林太太的大弟", "g6pd": "normal", "mention": "兩個弟弟" },
-        { "person": "林太太的二弟", "g6pd": "normal", "mention": "兩個弟弟" }
+        { "person": "林太太", "trait": "normal", "mention": "我沒有蠶豆症" },
+        { "person": "林太太的爸爸", "trait": "normal", "mention": "我爸爸" },
+        { "person": "林太太的媽媽", "trait": "normal", "mention": "媽媽" },
+        { "person": "林太太的大弟", "trait": "normal", "mention": "兩個弟弟" },
+        { "person": "林太太的二弟", "trait": "normal", "mention": "兩個弟弟" }
       ]
     },
     {
@@ -213,24 +215,24 @@
       "family": "陳家", "speaker": "陳太太", "role": "clue",
       "text": "我哥哥小時候吃了蠶豆，臉色發黃送急診，才知道是蠶豆症。",
       "facts": [
-        { "person": "陳太太的哥哥", "g6pd": "affected", "mention": "我哥哥" }
+        { "person": "陳太太的哥哥", "trait": "affected", "mention": "我哥哥" }
       ]
     },
     {
       "family": "陳家", "speaker": "陳太太", "role": "clue",
       "text": "我外公也是，我媽說外公一輩子都不碰蠶豆。外婆就沒有。",
       "facts": [
-        { "person": "陳太太的外公", "g6pd": "affected", "mention": "外公也是" },
-        { "person": "陳太太的外婆", "g6pd": "normal", "mention": "外婆就沒有" }
+        { "person": "陳太太的外公", "trait": "affected", "mention": "外公也是" },
+        { "person": "陳太太的外婆", "trait": "normal", "mention": "外婆就沒有" }
       ]
     },
     {
       "family": "陳家", "speaker": "陳太太", "role": "clue",
       "text": "我爸媽，還有我自己，都沒有發過病。",
       "facts": [
-        { "person": "陳太太的爸爸", "g6pd": "normal", "mention": "我爸媽" },
-        { "person": "陳太太的媽媽", "g6pd": "normal", "mention": "我爸媽" },
-        { "person": "陳太太", "g6pd": "normal", "mention": "我自己" }
+        { "person": "陳太太的爸爸", "trait": "normal", "mention": "我爸媽" },
+        { "person": "陳太太的媽媽", "trait": "normal", "mention": "我爸媽" },
+        { "person": "陳太太", "trait": "normal", "mention": "我自己" }
       ]
     },
     {
@@ -238,13 +240,14 @@
       "text": "我們陳家沒有人有這種病。",
       "note": "父系病史和兒子的性聯疾病無關",
       "facts": [
-        { "person": "陳先生", "g6pd": "normal", "mention": "陳家沒有人" }
+        { "person": "陳先生", "trait": "normal", "mention": "陳家沒有人" }
       ]
     }
   ],
 
   "reasoning": {
     "note": "推論卡：學生替每項證物組卡，每張卡＝選一個原理＋選一個推論；每項證物另選一次強度。kind：原理 ok／trap／flaw；推論 key（主卡，每項證物至少一張）／support（輔助）／trap（誘答，退回）／flaw（瑕疵，結案但附註）。judge 三句依序為：反問 → 指出要重看的證物 → 正確概念。",
+    "demoTrap": { "principle": "P2-4", "inference": "T2-1" },
     "strengths": {
       "indistinguishable": "無法區分兩家",
       "exclude": "可以排除某一家",
@@ -314,7 +317,7 @@
         }
       },
       {
-        "id": "E2", "name": "證物二：系譜與篩檢報告", "source": "g6pd", "expectStrength": "support",
+        "id": "E2", "name": "證物二：系譜與篩檢報告", "source": "xlinked", "expectStrength": "support",
         "principles": [
           { "id": "P2-1", "kind": "ok", "text": "父親給兒子的是 Y 染色體，兒子的 X 染色體只來自母親" },
           { "id": "P2-2", "kind": "ok", "text": "父親的 X 一定傳給女兒；父親患病，女兒就一定是帶因者" },
@@ -497,11 +500,11 @@
   "cardsDoc": "推論卡庫.md",
 
   "docSync": [
-    { "file": "../../規格書.md", "from": "### 4.2", "to": "### 4.3", "table": "people", "nameCol": 0, "columns": { "abo": 1, "g6pd": 2 } },
+    { "file": "../../規格書.md", "from": "### 4.2", "to": "### 4.3", "table": "people", "nameCol": 0, "columns": { "abo": 1, "trait": 2 } },
     { "file": "../../規格書.md", "from": "### 4.3", "to": "### 4.4", "inline": "babyAbo" },
     { "file": "../../規格書.md", "from": "### 4.5", "to": "### 4.6", "table": "str", "nameCol": 0 },
     { "file": "劇本.md", "from": "### 證物一", "to": "### 證物二", "table": "people", "nameCol": 0, "columns": { "abo": 1 } },
-    { "file": "劇本.md", "from": "### 5.1", "to": "### 5.2", "table": "people", "nameCol": 1, "columns": { "sex": 2, "g6pd": 3, "obligate": 4 } },
+    { "file": "劇本.md", "from": "### 5.1", "to": "### 5.2", "table": "people", "nameCol": 1, "columns": { "sex": 2, "trait": 3, "obligate": 4 } },
     { "file": "劇本.md", "from": "### 證物二", "to": "### 證物三", "interviewsVerbatim": true },
     { "file": "劇本.md", "from": "## 1. 開場簡報", "to": "## 5. 教師版附錄", "storyVerbatim": true },
     { "file": "劇本.md", "from": "#### 證物三", "to": "**講解重點**", "table": "str", "nameCol": 0 }

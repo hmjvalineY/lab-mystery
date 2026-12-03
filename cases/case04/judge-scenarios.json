@@ -1,0 +1,708 @@
+{
+  "note": "由 tools/generate-cases.mjs 產生。cards 每張寫 [原理, 推論]；strengths／conclusion 只寫要改的。",
+  "scenarios": [
+    {
+      "group": "正確結案",
+      "name": "最小正解：每項證物一張主卡",
+      "cards": [
+        [
+          "P1-1",
+          "I1-1"
+        ],
+        [
+          "P2-1",
+          "I2-1"
+        ],
+        [
+          "P3-1",
+          "I3-1"
+        ]
+      ],
+      "expect": {
+        "verdict": "close",
+        "annotations": []
+      }
+    },
+    {
+      "group": "正確結案",
+      "name": "正解＋全部輔助卡",
+      "cards": [
+        [
+          "P1-1",
+          "I1-1"
+        ],
+        [
+          "P2-1",
+          "I2-1"
+        ],
+        [
+          "P3-1",
+          "I3-1"
+        ],
+        [
+          "P1-1",
+          "I1-2"
+        ],
+        [
+          "P2-2",
+          "I2-2"
+        ],
+        [
+          "P2-3",
+          "I2-4"
+        ],
+        [
+          "P3-1",
+          "I3-3"
+        ]
+      ],
+      "expect": {
+        "verdict": "close",
+        "annotations": []
+      }
+    },
+    {
+      "group": "瑕疵",
+      "name": "正解＋「單一位點就能排除」瑕疵卡",
+      "cards": [
+        [
+          "P1-1",
+          "I1-1"
+        ],
+        [
+          "P2-1",
+          "I2-1"
+        ],
+        [
+          "P3-1",
+          "I3-1"
+        ],
+        [
+          "P3-1",
+          "F3-1"
+        ]
+      ],
+      "expect": {
+        "verdict": "close",
+        "annotations": [
+          "F3-1"
+        ]
+      }
+    },
+    {
+      "group": "瑕疵",
+      "name": "電泳主卡搭「百分之百證明」瑕疵原理",
+      "cards": [
+        [
+          "P1-1",
+          "I1-1"
+        ],
+        [
+          "P2-1",
+          "I2-1"
+        ],
+        [
+          "P3-5",
+          "I3-1"
+        ]
+      ],
+      "expect": {
+        "verdict": "close",
+        "annotations": [
+          "P3-5"
+        ]
+      }
+    },
+    {
+      "group": "瑕疵",
+      "name": "電泳只有瑕疵卡、沒有主卡 → 缺少確認級證據",
+      "cards": [
+        [
+          "P1-1",
+          "I1-1"
+        ],
+        [
+          "P2-1",
+          "I2-1"
+        ],
+        [
+          "P3-1",
+          "F3-1"
+        ]
+      ],
+      "expect": {
+        "verdict": "reject",
+        "hole": "noConfirm"
+      }
+    },
+    {
+      "group": "漏掉證物",
+      "name": "沒有證物一的卡",
+      "cards": [
+        [
+          "P2-1",
+          "I2-1"
+        ],
+        [
+          "P3-1",
+          "I3-1"
+        ]
+      ],
+      "expect": {
+        "verdict": "reject",
+        "hole": "missing:E1"
+      }
+    },
+    {
+      "group": "漏掉證物",
+      "name": "沒有證物二的卡",
+      "cards": [
+        [
+          "P1-1",
+          "I1-1"
+        ],
+        [
+          "P3-1",
+          "I3-1"
+        ]
+      ],
+      "expect": {
+        "verdict": "reject",
+        "hole": "missing:E2"
+      }
+    },
+    {
+      "group": "漏掉證物",
+      "name": "沒有證物三的卡",
+      "cards": [
+        [
+          "P1-1",
+          "I1-1"
+        ],
+        [
+          "P2-1",
+          "I2-1"
+        ]
+      ],
+      "expect": {
+        "verdict": "reject",
+        "hole": "missing:E3"
+      }
+    },
+    {
+      "group": "推理用了誘答",
+      "name": "「劉家是 AB 型和 O 型，生不出 A 型的嬰兒…」",
+      "cards": [
+        [
+          "P1-1",
+          "T1-1"
+        ],
+        [
+          "P2-1",
+          "I2-1"
+        ],
+        [
+          "P3-1",
+          "I3-1"
+        ]
+      ],
+      "expect": {
+        "verdict": "reject",
+        "hole": "trap:T1-1",
+        "misconception": "GF-02"
+      }
+    },
+    {
+      "group": "推理用了誘答",
+      "name": "「嬰兒甲和劉太太一樣是 O 型，所以嬰兒甲是劉家的…」",
+      "cards": [
+        [
+          "P1-1",
+          "T1-2"
+        ],
+        [
+          "P2-1",
+          "I2-1"
+        ],
+        [
+          "P3-1",
+          "I3-1"
+        ]
+      ],
+      "expect": {
+        "verdict": "reject",
+        "hole": "trap:T1-2",
+        "misconception": "GF-25"
+      }
+    },
+    {
+      "group": "推理用了誘答",
+      "name": "「黃先生是 B 型，基因型就是 BB，所以生不出 …」",
+      "cards": [
+        [
+          "P1-1",
+          "T1-3"
+        ],
+        [
+          "P2-1",
+          "I2-1"
+        ],
+        [
+          "P3-1",
+          "I3-1"
+        ]
+      ],
+      "expect": {
+        "verdict": "reject",
+        "hole": "trap:T1-3",
+        "misconception": "GF-01"
+      }
+    },
+    {
+      "group": "原理用了誘答",
+      "name": "證物一主卡搭「孩子的血型，一定和爸爸或媽媽其中…」",
+      "cards": [
+        [
+          "P1-2",
+          "I1-1"
+        ],
+        [
+          "P2-1",
+          "I2-1"
+        ],
+        [
+          "P3-1",
+          "I3-1"
+        ]
+      ],
+      "expect": {
+        "verdict": "reject",
+        "hole": "trap:P1-2",
+        "misconception": "GF-02"
+      }
+    },
+    {
+      "group": "原理用了誘答",
+      "name": "證物一主卡搭「血型相同，就表示有血緣關係…」",
+      "cards": [
+        [
+          "P1-3",
+          "I1-1"
+        ],
+        [
+          "P2-1",
+          "I2-1"
+        ],
+        [
+          "P3-1",
+          "I3-1"
+        ]
+      ],
+      "expect": {
+        "verdict": "reject",
+        "hole": "trap:P1-3",
+        "misconception": "GF-25"
+      }
+    },
+    {
+      "group": "原理用了誘答",
+      "name": "證物一主卡搭「A 型的人，基因型就是 AA…」",
+      "cards": [
+        [
+          "P1-4",
+          "I1-1"
+        ],
+        [
+          "P2-1",
+          "I2-1"
+        ],
+        [
+          "P3-1",
+          "I3-1"
+        ]
+      ],
+      "expect": {
+        "verdict": "reject",
+        "hole": "trap:P1-4",
+        "misconception": "GF-01"
+      }
+    },
+    {
+      "group": "推理用了誘答",
+      "name": "「黃太太沒有發過病，所以不可能是嬰兒甲的母親…」",
+      "cards": [
+        [
+          "P1-1",
+          "I1-1"
+        ],
+        [
+          "P2-1",
+          "T2-2"
+        ],
+        [
+          "P3-1",
+          "I3-1"
+        ]
+      ],
+      "expect": {
+        "verdict": "reject",
+        "hole": "trap:T2-2",
+        "misconception": "GF-09"
+      }
+    },
+    {
+      "group": "推理用了誘答",
+      "name": "「黃太太的媽媽是帶因者，所以黃太太一定是帶因者，嬰…」",
+      "cards": [
+        [
+          "P1-1",
+          "I1-1"
+        ],
+        [
+          "P2-1",
+          "T2-4"
+        ],
+        [
+          "P3-1",
+          "I3-1"
+        ]
+      ],
+      "expect": {
+        "verdict": "reject",
+        "hole": "trap:T2-4",
+        "misconception": "GF-13"
+      }
+    },
+    {
+      "group": "推理用了誘答",
+      "name": "「系譜裡的患者都是男性，所以這是 Y 染色體遺傳…」",
+      "cards": [
+        [
+          "P1-1",
+          "I1-1"
+        ],
+        [
+          "P2-1",
+          "T2-5"
+        ],
+        [
+          "P3-1",
+          "I3-1"
+        ]
+      ],
+      "expect": {
+        "verdict": "reject",
+        "hole": "trap:T2-5",
+        "misconception": "GF-15"
+      }
+    },
+    {
+      "group": "推理用了誘答",
+      "name": "「劉太太娘家沒有人患病，所以劉太太不可能帶因，嬰兒…」",
+      "cards": [
+        [
+          "P1-1",
+          "I1-1"
+        ],
+        [
+          "P2-1",
+          "T2-6"
+        ],
+        [
+          "P3-1",
+          "I3-1"
+        ]
+      ],
+      "expect": {
+        "verdict": "reject",
+        "hole": "trap:T2-6",
+        "misconception": "GF-17"
+      }
+    },
+    {
+      "group": "原理用了誘答",
+      "name": "證物二主卡搭「X 性聯遺傳病可以由爸爸傳給兒子…」",
+      "cards": [
+        [
+          "P1-1",
+          "I1-1"
+        ],
+        [
+          "P2-4",
+          "I2-1"
+        ],
+        [
+          "P3-1",
+          "I3-1"
+        ]
+      ],
+      "expect": {
+        "verdict": "reject",
+        "hole": "trap:P2-4",
+        "misconception": "GF-08"
+      }
+    },
+    {
+      "group": "原理用了誘答",
+      "name": "證物二主卡搭「沒有發病的人，不會把致病基因傳給…」",
+      "cards": [
+        [
+          "P1-1",
+          "I1-1"
+        ],
+        [
+          "P2-5",
+          "I2-1"
+        ],
+        [
+          "P3-1",
+          "I3-1"
+        ]
+      ],
+      "expect": {
+        "verdict": "reject",
+        "hole": "trap:P2-5",
+        "misconception": "GF-09"
+      }
+    },
+    {
+      "group": "原理用了誘答",
+      "name": "證物二主卡搭「只要家族裡有人患病，孩子就可能是…」",
+      "cards": [
+        [
+          "P1-1",
+          "I1-1"
+        ],
+        [
+          "P2-6",
+          "I2-1"
+        ],
+        [
+          "P3-1",
+          "I3-1"
+        ]
+      ],
+      "expect": {
+        "verdict": "reject",
+        "hole": "trap:P2-6",
+        "misconception": "GF-14"
+      }
+    },
+    {
+      "group": "原理用了誘答",
+      "name": "證物二主卡搭「母親是帶因者，女兒就一定也是帶因…」",
+      "cards": [
+        [
+          "P1-1",
+          "I1-1"
+        ],
+        [
+          "P2-7",
+          "I2-1"
+        ],
+        [
+          "P3-1",
+          "I3-1"
+        ]
+      ],
+      "expect": {
+        "verdict": "reject",
+        "hole": "trap:P2-7",
+        "misconception": "GF-13"
+      }
+    },
+    {
+      "group": "推理用了誘答",
+      "name": "「嬰兒甲和劉先生共有 4 條帶，比黃先生的 3 條…」",
+      "cards": [
+        [
+          "P1-1",
+          "I1-1"
+        ],
+        [
+          "P2-1",
+          "I2-1"
+        ],
+        [
+          "P3-1",
+          "T3-1"
+        ]
+      ],
+      "expect": {
+        "verdict": "reject",
+        "hole": "trap:T3-1",
+        "misconception": "GF-21"
+      }
+    },
+    {
+      "group": "推理用了誘答",
+      "name": "「嬰兒甲位點 1 的兩條帶都能在劉先生身上找到，所…」",
+      "cards": [
+        [
+          "P1-1",
+          "I1-1"
+        ],
+        [
+          "P2-1",
+          "I2-1"
+        ],
+        [
+          "P3-1",
+          "T3-2"
+        ]
+      ],
+      "expect": {
+        "verdict": "reject",
+        "hole": "trap:T3-2",
+        "misconception": "GF-22"
+      }
+    },
+    {
+      "group": "原理用了誘答",
+      "name": "證物三主卡搭「和某人共有的條帶越多，越可能是他…」",
+      "cards": [
+        [
+          "P1-1",
+          "I1-1"
+        ],
+        [
+          "P2-1",
+          "I2-1"
+        ],
+        [
+          "P3-3",
+          "I3-1"
+        ]
+      ],
+      "expect": {
+        "verdict": "reject",
+        "hole": "trap:P3-3",
+        "misconception": "GF-21"
+      }
+    },
+    {
+      "group": "原理用了誘答",
+      "name": "證物三主卡搭「孩子的每條帶，只要在父母任何一人…」",
+      "cards": [
+        [
+          "P1-1",
+          "I1-1"
+        ],
+        [
+          "P2-1",
+          "I2-1"
+        ],
+        [
+          "P3-4",
+          "I3-1"
+        ]
+      ],
+      "expect": {
+        "verdict": "reject",
+        "hole": "trap:P3-4",
+        "misconception": "GF-22"
+      }
+    },
+    {
+      "group": "強度標錯",
+      "name": "證物一標成「無法區分兩家」",
+      "cards": [
+        [
+          "P1-1",
+          "I1-1"
+        ],
+        [
+          "P2-1",
+          "I2-1"
+        ],
+        [
+          "P3-1",
+          "I3-1"
+        ]
+      ],
+      "strengths": {
+        "E1": "indistinguishable"
+      },
+      "expect": {
+        "verdict": "reject",
+        "hole": "strength:E1"
+      }
+    },
+    {
+      "group": "強度標錯",
+      "name": "證物二標成「無法區分兩家」",
+      "cards": [
+        [
+          "P1-1",
+          "I1-1"
+        ],
+        [
+          "P2-1",
+          "I2-1"
+        ],
+        [
+          "P3-1",
+          "I3-1"
+        ]
+      ],
+      "strengths": {
+        "E2": "indistinguishable"
+      },
+      "expect": {
+        "verdict": "reject",
+        "hole": "strength:E2"
+      }
+    },
+    {
+      "group": "強度標錯",
+      "name": "證物三標成「無法區分兩家」",
+      "cards": [
+        [
+          "P1-1",
+          "I1-1"
+        ],
+        [
+          "P2-1",
+          "I2-1"
+        ],
+        [
+          "P3-1",
+          "I3-1"
+        ]
+      ],
+      "strengths": {
+        "E3": "indistinguishable"
+      },
+      "expect": {
+        "verdict": "reject",
+        "hole": "strength:E3"
+      }
+    },
+    {
+      "group": "推理對但結論錯",
+      "name": "推論卡全對，結論選錯",
+      "cards": [
+        [
+          "P1-1",
+          "I1-1"
+        ],
+        [
+          "P2-1",
+          "I2-1"
+        ],
+        [
+          "P3-1",
+          "I3-1"
+        ]
+      ],
+      "conclusion": {
+        "嬰兒甲": "劉家",
+        "嬰兒乙": "黃家"
+      },
+      "expect": {
+        "verdict": "reject",
+        "hole": "wrongConclusion"
+      }
+    }
+  ]
+}

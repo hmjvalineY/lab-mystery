@@ -89,11 +89,7 @@ export function buildRecord(C, P) {
     evidenceOpened: P.opened ?? [],
     timeline: P.timeline ?? {},
     stageMinutes: stageMinutes(P),
-    benches: {
-      blood: pick(P.benches?.blood, ["done", "doneAt", "attempts", "log"]),
-      pedigree: pick(P.benches?.pedigree, ["done", "doneAt", "attempts", "log"]),
-      gel: pick(P.benches?.gel, ["done", "doneAt", "attempts", "skipped", "log"]),
-    },
+    benches: Object.fromEntries(Object.entries(P.benches ?? {}).map(([id, b]) => [id, pick(b, ["done", "doneAt", "attempts", "skipped", "log"])])),
     court: {
       closed: !!court.closed,
       submissions: subs,
@@ -118,12 +114,15 @@ export function buildRecord(C, P) {
 export function stageMinutes(P) {
   const t = P.timeline ?? {};
   const min = (a, b) => (a != null && b != null && b >= a ? Math.round((b - a) / 6000) / 10 : null);
-  const benchEntries = ["bench/blood", "bench/pedigree", "bench/gel"].map((k) => t[k]).filter((x) => x != null);
+  // 有進入過或有進度的實驗台（各案件的實驗台不同）
+  const benches = [...new Set([
+    ...Object.keys(t).filter((k) => k.startsWith("bench/")).map((k) => k.slice(6)),
+    ...Object.keys(P.benches ?? {}),
+  ])];
+  const benchEntries = benches.map((b) => t[`bench/${b}`]).filter((x) => x != null);
   return {
     reading: min(P.startedAt, benchEntries.length ? Math.min(...benchEntries) : null),
-    blood: min(t["bench/blood"], P.benches?.blood?.doneAt),
-    pedigree: min(t["bench/pedigree"], P.benches?.pedigree?.doneAt),
-    gel: min(t["bench/gel"], P.benches?.gel?.doneAt),
+    ...Object.fromEntries(benches.map((b) => [b, min(t[`bench/${b}`], P.benches?.[b]?.doneAt)])),
     court: min(t.court, P.court?.closedAt),
   };
 }

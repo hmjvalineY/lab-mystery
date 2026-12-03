@@ -39,8 +39,8 @@
 
     // 2. 案情簡報
     check("送出後進入案情簡報", location.hash === "#/briefing", location.hash);
-    check("簡報標題是案件名稱", $("main h1")?.textContent === globalThis.__CASE__.title, $("main h1")?.textContent);
-    check("簡報有 6 段", $$(".lm-story p").length === globalThis.__CASE__.story.opening.length, $$(".lm-story p").length);
+    check("簡報標題是案件名稱", $("main h1")?.textContent === globalThis.__CASES__.case01.title, $("main h1")?.textContent);
+    check("簡報有 6 段", $$(".lm-story p").length === globalThis.__CASES__.case01.story.opening.length, $$(".lm-story p").length);
     check("粗體有轉成 <strong>", $(".lm-story strong")?.textContent === "每一步都站得住的推理。", $(".lm-story strong")?.textContent);
     check("頂部列顯示組別", $(".st-scene-pos").textContent.includes("組別 12-15"), $(".st-scene-pos").textContent);
     let saved = null;
@@ -77,7 +77,7 @@
     $$(".lm-list")[0].querySelectorAll("button")[1].click();
     await wait(200);
     const bubbles = $$(".lm-say");
-    check("證物二有 8 句訪談", bubbles.length === globalThis.__CASE__.interviews.length, bubbles.length);
+    check("證物二有 8 句訪談", bubbles.length === globalThis.__CASES__.case01.interviews.length, bubbles.length);
     check("訪談原文正確", bubbles[1]?.textContent.includes("一定是我遺傳的嘛"), bubbles[1]?.textContent);
     check("篩檢通知 2 份", $$(".lm-notice-lines").length === 2);
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
@@ -118,7 +118,7 @@
     check("之前的進度保留（證物 3／4）", $(".lm-progress").textContent.includes("3／4"), $(".lm-progress").textContent);
     noOverflow("證物袋");
 
-    const CASE = globalThis.__CASE__;
+    const CASE = globalThis.__CASES__.case01;
     const fire = (el) => el.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     const pick = (id) => { const el = document.getElementById(id); el.click(); return el; };
 
@@ -164,8 +164,8 @@
     await wait(50);
     check("沒標完就檢查會提示", $(".rt-feedback.is-partial")?.textContent.includes(`還有 ${nodes.length} 人`), $(".rt-feedback")?.textContent);
     const tapNode = async (id, n) => { for (let k = 0; k < n; k++) { fire(document.getElementById(`pn-${id}`)); await wait(20); } };
-    const decoy = nodes.find((id) => CASE.people[id].g6pd === "affected" && CASE.people[id].sex === "M" && id !== "林先生");
-    for (const id of nodes) await tapNode(id, id === decoy ? 1 : CASE.people[id].g6pd === "affected" ? 2 : 1);
+    const decoy = nodes.find((id) => CASE.people[id].trait === "affected" && CASE.people[id].sex === "M" && id !== "林先生");
+    for (const id of nodes) await tapNode(id, id === decoy ? 1 : CASE.people[id].trait === "affected" ? 2 : 1);
     pick("check-status");
     await wait(50);
     check("狀態標錯一人會被抓到", $(".rt-feedback.is-incorrect")?.textContent.includes("有 1 人"), $(".rt-feedback")?.textContent);

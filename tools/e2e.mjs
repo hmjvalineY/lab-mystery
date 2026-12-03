@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // 瀏覽器自動操作測試：把測試程式注入打包好的頁面，用無視窗 Edge 執行，讀回結果。
-// 有兩組：學生身分（e2e-runner.js）、教師測試模式（e2e-teacher-runner.js，網址加 ?teacher=1）。
+// 有五組：學生身分（e2e-runner.js）、教師測試模式（e2e-teacher-runner.js，網址加 ?teacher=1）、母系尋親案的序列比對台（e2e-sequence-runner.js）、
+// 動物案件的實驗台與法庭（e2e-animal-runner.js、e2e-animal-court-runner.js）。
 // 每組用獨立的暫存設定檔，不會共用進度，也不會碰到平常用的瀏覽器。
 // 依使用者的規定，請在隱藏桌面上執行（npm run test:browser 已包好）：
 //   powershell -NoProfile -ExecutionPolicy Bypass -File C:\Users\ASUS\.claude\tools\run-hidden-desktop.ps1 -Cwd "<專案資料夾>" -TimeoutSec 240 -Command "node tools/e2e.mjs > test-output\e2e.log 2>&1"
@@ -19,8 +20,11 @@ const BROWSERS = [
   "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
 ];
 const SUITES = [
-  { name: "學生身分", runner: "tests/browser/e2e-runner.js", query: "" },
-  { name: "教師測試模式", runner: "tests/browser/e2e-teacher-runner.js", query: "?teacher=1" },
+  { name: "學生身分（網址指定全班第一案）", runner: "tests/browser/e2e-runner.js", query: "?case=case01" },
+  { name: "教師測試模式", runner: "tests/browser/e2e-teacher-runner.js", query: "?teacher=1&case=case01" },
+  { name: "母系尋親案（序列比對台）", runner: "tests/browser/e2e-sequence-runner.js", query: "?case=case11" },
+  { name: "動物案件（蠅蛆發育台、DNA 條碼）", runner: "tests/browser/e2e-animal-runner.js", query: "?case=case16" },
+  { name: "動物案件的法庭（教師預設：正確報告）", runner: "tests/browser/e2e-animal-court-runner.js", query: "?teacher=1&case=case17&preset=report" },
 ];
 
 const browser = BROWSERS.find((b) => existsSync(b));

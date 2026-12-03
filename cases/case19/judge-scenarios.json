@@ -1,0 +1,619 @@
+{
+  "note": "由 tools/generate-cases.mjs 產生。cards 每張寫 [原理, 推論]；strengths／conclusion 只寫要改的。",
+  "scenarios": [
+    {
+      "group": "正確結案",
+      "name": "最小正解：每項證物一張主卡",
+      "cards": [
+        [
+          "P1-2",
+          "I1-1"
+        ],
+        [
+          "P2-2",
+          "I2-1"
+        ],
+        [
+          "P3-2",
+          "I3-1"
+        ]
+      ],
+      "expect": {
+        "verdict": "close",
+        "annotations": []
+      }
+    },
+    {
+      "group": "正確結案",
+      "name": "正解＋全部輔助卡",
+      "cards": [
+        [
+          "P1-2",
+          "I1-1"
+        ],
+        [
+          "P2-2",
+          "I2-1"
+        ],
+        [
+          "P3-2",
+          "I3-1"
+        ],
+        [
+          "P1-2",
+          "I1-2"
+        ],
+        [
+          "P1-1",
+          "I1-3"
+        ],
+        [
+          "P2-2",
+          "I2-2"
+        ],
+        [
+          "P2-1",
+          "I2-3"
+        ],
+        [
+          "P3-2",
+          "I3-2"
+        ]
+      ],
+      "expect": {
+        "verdict": "close",
+        "annotations": []
+      }
+    },
+    {
+      "group": "瑕疵",
+      "name": "正解＋「單一位點就能排除」瑕疵卡",
+      "cards": [
+        [
+          "P1-2",
+          "I1-1"
+        ],
+        [
+          "P2-2",
+          "I2-1"
+        ],
+        [
+          "P3-2",
+          "I3-1"
+        ],
+        [
+          "P3-2",
+          "F3-1"
+        ]
+      ],
+      "expect": {
+        "verdict": "close",
+        "annotations": [
+          "F3-1"
+        ]
+      }
+    },
+    {
+      "group": "瑕疵",
+      "name": "電泳主卡搭「百分之百證明」瑕疵原理",
+      "cards": [
+        [
+          "P1-2",
+          "I1-1"
+        ],
+        [
+          "P2-2",
+          "I2-1"
+        ],
+        [
+          "P3-5",
+          "I3-1"
+        ]
+      ],
+      "expect": {
+        "verdict": "close",
+        "annotations": [
+          "P3-5"
+        ]
+      }
+    },
+    {
+      "group": "瑕疵",
+      "name": "電泳只有瑕疵卡、沒有主卡 → 缺少確認級證據",
+      "cards": [
+        [
+          "P1-2",
+          "I1-1"
+        ],
+        [
+          "P2-2",
+          "I2-1"
+        ],
+        [
+          "P3-2",
+          "F3-1"
+        ]
+      ],
+      "expect": {
+        "verdict": "reject",
+        "hole": "noConfirm"
+      }
+    },
+    {
+      "group": "漏掉證物",
+      "name": "沒有證物一的卡",
+      "cards": [
+        [
+          "P2-2",
+          "I2-1"
+        ],
+        [
+          "P3-2",
+          "I3-1"
+        ]
+      ],
+      "expect": {
+        "verdict": "reject",
+        "hole": "missing:E1"
+      }
+    },
+    {
+      "group": "漏掉證物",
+      "name": "沒有證物二的卡",
+      "cards": [
+        [
+          "P1-2",
+          "I1-1"
+        ],
+        [
+          "P3-2",
+          "I3-1"
+        ]
+      ],
+      "expect": {
+        "verdict": "reject",
+        "hole": "missing:E2"
+      }
+    },
+    {
+      "group": "漏掉證物",
+      "name": "沒有證物三的卡",
+      "cards": [
+        [
+          "P1-2",
+          "I1-1"
+        ],
+        [
+          "P2-2",
+          "I2-1"
+        ]
+      ],
+      "expect": {
+        "verdict": "reject",
+        "hole": "missing:E3"
+      }
+    },
+    {
+      "group": "推理用了誘答",
+      "name": "「課本說二齡幼蟲約 2 天，所以台灣黑熊在 12月…」",
+      "cards": [
+        [
+          "P1-1",
+          "T1-1"
+        ],
+        [
+          "P2-2",
+          "I2-1"
+        ],
+        [
+          "P3-2",
+          "I3-1"
+        ]
+      ],
+      "expect": {
+        "verdict": "reject",
+        "hole": "trap:T1-1",
+        "misconception": "GF-33"
+      }
+    },
+    {
+      "group": "推理用了誘答",
+      "name": "「把每天的平均溫度直接加起來，到 12月19日 就…」",
+      "cards": [
+        [
+          "P1-1",
+          "T1-2"
+        ],
+        [
+          "P2-2",
+          "I2-1"
+        ],
+        [
+          "P3-2",
+          "I3-1"
+        ]
+      ],
+      "expect": {
+        "verdict": "reject",
+        "hole": "trap:T1-2",
+        "misconception": "GF-36"
+      }
+    },
+    {
+      "group": "原理用了誘答",
+      "name": "證物一主卡搭「蛆是從腐肉自己長出來的…」",
+      "cards": [
+        [
+          "P1-3",
+          "I1-1"
+        ],
+        [
+          "P2-2",
+          "I2-1"
+        ],
+        [
+          "P3-2",
+          "I3-1"
+        ]
+      ],
+      "expect": {
+        "verdict": "reject",
+        "hole": "trap:P1-3",
+        "misconception": "GF-34"
+      }
+    },
+    {
+      "group": "原理用了誘答",
+      "name": "證物一主卡搭「蛆越大，死亡時間就越久，和天氣無…」",
+      "cards": [
+        [
+          "P1-4",
+          "I1-1"
+        ],
+        [
+          "P2-2",
+          "I2-1"
+        ],
+        [
+          "P3-2",
+          "I3-1"
+        ]
+      ],
+      "expect": {
+        "verdict": "reject",
+        "hole": "trap:P1-4",
+        "misconception": "GF-33"
+      }
+    },
+    {
+      "group": "原理用了誘答",
+      "name": "證物一主卡搭「只要溫度高於 0 °C，蛆就會發…」",
+      "cards": [
+        [
+          "P1-5",
+          "I1-1"
+        ],
+        [
+          "P2-2",
+          "I2-1"
+        ],
+        [
+          "P3-2",
+          "I3-1"
+        ]
+      ],
+      "expect": {
+        "verdict": "reject",
+        "hole": "trap:P1-5",
+        "misconception": "GF-36"
+      }
+    },
+    {
+      "group": "推理用了誘答",
+      "name": "「查扣的熊掌和台灣黑熊參考序列有 1 處不同，所以…」",
+      "cards": [
+        [
+          "P1-2",
+          "I1-1"
+        ],
+        [
+          "P2-1",
+          "T2-1"
+        ],
+        [
+          "P3-2",
+          "I3-1"
+        ]
+      ],
+      "expect": {
+        "verdict": "reject",
+        "hole": "trap:T2-1",
+        "misconception": "GF-38"
+      }
+    },
+    {
+      "group": "推理用了誘答",
+      "name": "「查扣的熊掌是台灣黑熊，所以一定就是山上那一頭台灣…」",
+      "cards": [
+        [
+          "P1-2",
+          "I1-1"
+        ],
+        [
+          "P2-1",
+          "T2-2"
+        ],
+        [
+          "P3-2",
+          "I3-1"
+        ]
+      ],
+      "expect": {
+        "verdict": "reject",
+        "hole": "trap:T2-2",
+        "misconception": "GF-39"
+      }
+    },
+    {
+      "group": "推理用了誘答",
+      "name": "「查扣的熊掌顏色和紋路像滷豬腳，所以阿勇說的是實話…」",
+      "cards": [
+        [
+          "P1-2",
+          "I1-1"
+        ],
+        [
+          "P2-1",
+          "T2-3"
+        ],
+        [
+          "P3-2",
+          "I3-1"
+        ]
+      ],
+      "expect": {
+        "verdict": "reject",
+        "hole": "trap:T2-3",
+        "misconception": "GF-37"
+      }
+    },
+    {
+      "group": "原理用了誘答",
+      "name": "證物二主卡搭「肉的顏色、紋路看起來像，就是同一…」",
+      "cards": [
+        [
+          "P1-2",
+          "I1-1"
+        ],
+        [
+          "P2-3",
+          "I2-1"
+        ],
+        [
+          "P3-2",
+          "I3-1"
+        ]
+      ],
+      "expect": {
+        "verdict": "reject",
+        "hole": "trap:P2-3",
+        "misconception": "GF-37"
+      }
+    },
+    {
+      "group": "原理用了誘答",
+      "name": "證物二主卡搭「序列只要有一個鹼基不同，就是不同…」",
+      "cards": [
+        [
+          "P1-2",
+          "I1-1"
+        ],
+        [
+          "P2-4",
+          "I2-1"
+        ],
+        [
+          "P3-2",
+          "I3-1"
+        ]
+      ],
+      "expect": {
+        "verdict": "reject",
+        "hole": "trap:P2-4",
+        "misconception": "GF-38"
+      }
+    },
+    {
+      "group": "推理用了誘答",
+      "name": "「對照個體在位點1和屍體完全相同，所以對照個體也可…」",
+      "cards": [
+        [
+          "P1-2",
+          "I1-1"
+        ],
+        [
+          "P2-2",
+          "I2-1"
+        ],
+        [
+          "P3-1",
+          "T3-1"
+        ]
+      ],
+      "expect": {
+        "verdict": "reject",
+        "hole": "trap:T3-1",
+        "misconception": "GF-21"
+      }
+    },
+    {
+      "group": "推理用了誘答",
+      "name": "「查扣品和屍體都是台灣黑熊，不用比 STR 也知道…」",
+      "cards": [
+        [
+          "P1-2",
+          "I1-1"
+        ],
+        [
+          "P2-2",
+          "I2-1"
+        ],
+        [
+          "P3-1",
+          "T3-2"
+        ]
+      ],
+      "expect": {
+        "verdict": "reject",
+        "hole": "trap:T3-2",
+        "misconception": "GF-39"
+      }
+    },
+    {
+      "group": "原理用了誘答",
+      "name": "證物三主卡搭「是同一種動物，就表示是同一隻…」",
+      "cards": [
+        [
+          "P1-2",
+          "I1-1"
+        ],
+        [
+          "P2-2",
+          "I2-1"
+        ],
+        [
+          "P3-3",
+          "I3-1"
+        ]
+      ],
+      "expect": {
+        "verdict": "reject",
+        "hole": "trap:P3-3",
+        "misconception": "GF-39"
+      }
+    },
+    {
+      "group": "原理用了誘答",
+      "name": "證物三主卡搭「共有的條帶越多，就越可能是同一隻…」",
+      "cards": [
+        [
+          "P1-2",
+          "I1-1"
+        ],
+        [
+          "P2-2",
+          "I2-1"
+        ],
+        [
+          "P3-4",
+          "I3-1"
+        ]
+      ],
+      "expect": {
+        "verdict": "reject",
+        "hole": "trap:P3-4",
+        "misconception": "GF-21"
+      }
+    },
+    {
+      "group": "強度標錯",
+      "name": "證物一標成「可以排除其中一人」",
+      "cards": [
+        [
+          "P1-2",
+          "I1-1"
+        ],
+        [
+          "P2-2",
+          "I2-1"
+        ],
+        [
+          "P3-2",
+          "I3-1"
+        ]
+      ],
+      "strengths": {
+        "E1": "exclude"
+      },
+      "expect": {
+        "verdict": "reject",
+        "hole": "strength:E1"
+      }
+    },
+    {
+      "group": "強度標錯",
+      "name": "證物二標成「無法區分兩位嫌疑人」",
+      "cards": [
+        [
+          "P1-2",
+          "I1-1"
+        ],
+        [
+          "P2-2",
+          "I2-1"
+        ],
+        [
+          "P3-2",
+          "I3-1"
+        ]
+      ],
+      "strengths": {
+        "E2": "indistinguishable"
+      },
+      "expect": {
+        "verdict": "reject",
+        "hole": "strength:E2"
+      }
+    },
+    {
+      "group": "強度標錯",
+      "name": "證物三標成「無法區分兩位嫌疑人」",
+      "cards": [
+        [
+          "P1-2",
+          "I1-1"
+        ],
+        [
+          "P2-2",
+          "I2-1"
+        ],
+        [
+          "P3-2",
+          "I3-1"
+        ]
+      ],
+      "strengths": {
+        "E3": "indistinguishable"
+      },
+      "expect": {
+        "verdict": "reject",
+        "hole": "strength:E3"
+      }
+    },
+    {
+      "group": "推理對但結論錯",
+      "name": "推論卡全對，結論選錯",
+      "cards": [
+        [
+          "P1-2",
+          "I1-1"
+        ],
+        [
+          "P2-2",
+          "I2-1"
+        ],
+        [
+          "P3-2",
+          "I3-1"
+        ]
+      ],
+      "conclusion": {
+        "盜獵者": "阿福"
+      },
+      "expect": {
+        "verdict": "reject",
+        "hole": "wrongConclusion"
+      }
+    }
+  ]
+}

@@ -58,17 +58,17 @@ test("STR：兩條帶都只能來自父親時要判為不符", () => {
 
 test("X 性聯：患病外公的女兒是必為帶因者、外孫女機率 1/2", () => {
   const people = {
-    外公: { sex: "M", g6pd: "affected" },
-    媽媽: { sex: "F", g6pd: "normal", father: "外公" },
-    爸爸: { sex: "M", g6pd: "normal" },
-    女兒: { sex: "F", g6pd: "normal", father: "爸爸", mother: "媽媽" },
+    外公: { sex: "M", trait: "affected" },
+    媽媽: { sex: "F", trait: "normal", father: "外公" },
+    爸爸: { sex: "M", trait: "normal" },
+    女兒: { sex: "F", trait: "normal", father: "爸爸", mother: "媽媽" },
   };
   assert.deepEqual(xObligateCarriers(people), ["媽媽"]);
   assert.equal(xAncestryPrior("女兒", people), 0.5);
 });
 
 test("X 性聯：族譜外的祖先視為不明（null），不是 0", () => {
-  const people = { 媽媽: { sex: "F", g6pd: "normal" } };
+  const people = { 媽媽: { sex: "F", trait: "normal" } };
   assert.equal(xAncestryPrior("媽媽", people), null);
 });
 
@@ -135,31 +135,31 @@ test("改壞血型：陳太太改成 AB 型 → 血型變成可以排除，與�
 });
 
 test("改壞系譜：外公改成正常 → 和訪談矛盾", () => {
-  const codes = codesAfter((c) => (c.people["陳太太的外公"].g6pd = "normal"));
+  const codes = codesAfter((c) => (c.people["陳太太的外公"].trait = "normal"));
   assert.ok(codes.includes("INTERVIEW_CONTRADICTS"));
 });
 
-test("改壞系譜：外公和哥哥都改成正常 → G6PD 證據不再偏向陳家", () => {
+test("改壞系譜：外公和哥哥都改成正常 → 性聯證據不再偏向陳家", () => {
   const codes = codesAfter((c) => {
-    c.people["陳太太的外公"].g6pd = "normal";
-    c.people["陳太太的哥哥"].g6pd = "normal";
+    c.people["陳太太的外公"].trait = "normal";
+    c.people["陳太太的哥哥"].trait = "normal";
   });
-  assert.ok(codes.includes("G6PD_EXPECT_MISMATCH"));
+  assert.ok(codes.includes("XLINK_EXPECT_MISMATCH"));
   assert.ok(codes.includes("OBLIGATE_MISMATCH"));
 });
 
-test("改壞系譜：林太太的爸爸改成患病 → G6PD 證據變成誤導（偏向林家）", () => {
-  const codes = codesAfter((c) => (c.people["林太太的爸爸"].g6pd = "affected"));
-  assert.ok(codes.includes("G6PD_MISLEADS"));
+test("改壞系譜：林太太的爸爸改成患病 → 性聯證據變成誤導（偏向林家）", () => {
+  const codes = codesAfter((c) => (c.people["林太太的爸爸"].trait = "affected"));
+  assert.ok(codes.includes("XLINK_MISLEADS"));
 });
 
 test("改壞系譜：漏列必為帶因者", () => {
-  const codes = codesAfter((c) => (c.evidence.g6pd.obligateCarriers = ["陳太太的媽媽"]));
+  const codes = codesAfter((c) => (c.evidence.xlinked.obligateCarriers = ["陳太太的媽媽"]));
   assert.ok(codes.includes("OBLIGATE_MISMATCH"));
 });
 
 test("改壞系譜：患病女性的父親正常（X 性聯隱性下不可能）", () => {
-  const codes = codesAfter((c) => (c.people["林太太"].g6pd = "affected"));
+  const codes = codesAfter((c) => (c.people["林太太"].trait = "affected"));
   assert.ok(codes.includes("PEDIGREE_INCONSISTENT"));
 });
 
@@ -328,7 +328,7 @@ test("刪掉一條（編號斷掉、合計不符）→ 抓到", () => {
 });
 
 test("對照表引用不存在的編號 → 抓到", () => {
-  assert.ok(hbCodes((t) => t.replace("| GF-23 |", "| GF-32 |")).includes("HANDBOOK_FORMAT"));
+  assert.ok(hbCodes((t) => t.replace("| GF-23 |", "| GF-99 |")).includes("HANDBOOK_FORMAT"));
 });
 
 test("劇本的訪談原文被改了一個字 → 抓到", () => {

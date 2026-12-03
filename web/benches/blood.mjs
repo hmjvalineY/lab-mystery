@@ -1,4 +1,4 @@
-// 血型台：在玻片上對兩名嬰兒的血滴加抗 A、抗 B 血清，觀察凝集，自己判讀血型。
+// 血型台：在玻片上對待鑑定者的血滴加抗 A、抗 B 血清，觀察凝集，自己判讀血型。
 // 實驗台只即時檢查「判讀」，推理對錯留給法庭。
 
 import { h, mount } from "../dom.mjs";
@@ -18,6 +18,17 @@ export function bloodState(ctx) {
   P.benches ??= {};
   P.benches.blood ??= { done: false, added: {}, answer: {}, correct: {}, attempts: {}, log: [] };
   return P.benches.blood;
+}
+
+/** 教師預設進度：直接設成完成。 */
+export function completeBlood(ctx) {
+  const st = bloodState(ctx);
+  for (const b of ctx.C.babies) {
+    st.added[b] = { A: true, B: true };
+    st.answer[b] = ctx.C.people[b].abo;
+    st.correct[b] = true;
+  }
+  st.done = true;
 }
 
 export function renderBlood(ctx, { first = false } = {}) {
@@ -100,8 +111,8 @@ export function renderBlood(ctx, { first = false } = {}) {
       h("h1", { class: "lm-page-title" }, "血型台"),
       narration(C.story.narrator, C.story.benchIntro.blood),
       cards,
-      done && feedback("correct", "兩名嬰兒的血型都驗好了", `結果已經記到證物一：${babies.map((b) => `${b} ${C.people[b].abo} 型`).join("、")}。`,
-        "接下來想一想：兩家各自生得出什麼血型的孩子？這要留到法庭上回答。"),
+      done && feedback("correct", "血型都驗好了", `結果已經記到證物一：${babies.map((b) => `${b} ${C.people[b].abo} 型`).join("、")}。`,
+        "接下來想一想：每一家各自生得出什麼血型的孩子？這要留到法庭上回答。"),
     ],
     footer: h("a", { class: `rt-btn${done ? " primary" : ""}`, href: "#/bag" }, done ? "完成，回證物袋" : "回證物袋"),
   }));

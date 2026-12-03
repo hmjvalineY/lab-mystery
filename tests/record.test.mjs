@@ -76,7 +76,7 @@ test("全班彙整：取最新一份、略過教師測試與無關檔案、統�
     { schema: "something-else", __file: "x.json" },
     { ...play("09-10", [{}]), caseId: "case02", __file: "y.json" },
   ];
-  const res = summarize(records, C, handbook);
+  const res = summarize(records, { case01: C }, handbook);
   assert.deepEqual(res.groups.map((g) => g.group), ["03-08", "12-15", "21-22"]);
   assert.equal(res.groups.find((g) => g.group === "12-15").summary.submissions, 3, "應取匯出時間最晚的那份");
   assert.deepEqual(res.stats, { groups: 3, closed: 3, firstTry: 1, medianMinutes: 25, medianSubmissions: 2 });
@@ -106,7 +106,7 @@ test("各階段時間：第一次進入到完成，未完成為 null，並出現
   };
   const r = buildRecord(C, P);
   assert.deepEqual(r.stageMinutes, { reading: 4, blood: 6.5, pedigree: 8, gel: null, court: null });
-  const res = summarize([{ ...r, __file: "t.json" }], C, handbook);
+  const res = summarize([{ ...r, __file: "t.json" }], { case01: C }, handbook);
   assert.deepEqual(res.stageMedians.blood, { median: 6.5, n: 1 });
   assert.equal(res.stageMedians.gel, null);
   const csv = groupsCsv(res);
@@ -114,6 +114,6 @@ test("各階段時間：第一次進入到完成，未完成為 null，並出現
 });
 
 test("包含教師測試紀錄的選項", () => {
-  const res = summarize([{ ...play("教師測試", [{}], { teacher: true }), __file: "t.json" }], C, handbook, { includeTeacher: true });
+  const res = summarize([{ ...play("教師測試", [{}], { teacher: true }), __file: "t.json" }], { case01: C }, handbook, { includeTeacher: true });
   assert.equal(res.stats.groups, 1);
 });

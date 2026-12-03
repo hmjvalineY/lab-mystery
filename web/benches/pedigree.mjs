@@ -1,4 +1,4 @@
-// 系譜台：讀兩家的訪談紀錄，在畫好的系譜骨架上點每個人，標出有沒有蠶豆症，再標出「必為帶因者」。
+// 系譜台：讀兩家的訪談紀錄，在畫好的系譜骨架上點每個人，標出有沒有這個性聯性狀（疾病），再標出「必為帶因者」。
 // 骨架（誰是誰的父母）已經畫好，這一台要練的是「從訪談讀出狀態」與「從親屬推回帶因者」。
 
 import { h, mount } from "../dom.mjs";
@@ -6,13 +6,22 @@ import { shell, narration, feedback, stepHead, keepFocus, focusHeading, s } from
 import { xObligateCarriers } from "../../lib/genetics.mjs";
 
 const NEXT = { unknown: "normal", normal: "affected", affected: "unknown" };
-const STATUS_TEXT = { unknown: "還沒標", normal: "沒有蠶豆症", affected: "有蠶豆症" };
+const statusText = (C) => { const t = C.traitInfo?.short ?? "這個性狀"; return { unknown: "還沒標", normal: `沒有${t}`, affected: `有${t}` }; };
 
 export function pedigreeState(ctx) {
   const P = ctx.P;
   P.benches ??= {};
   P.benches.pedigree ??= { phase: "status", status: {}, carriers: [], attempts: { status: 0, carrier: 0 }, wrong: [], msg: null, done: false, log: [] };
   return P.benches.pedigree;
+}
+
+/** 教師預設進度：直接設成完成。 */
+export function completePedigree(ctx) {
+  const { C } = ctx;
+  const st = pedigreeState(ctx);
+  for (const ch of C.benches.pedigree.charts) for (const n of ch.nodes) st.status[n.person] = C.people[n.person].trait;
+  st.carriers = xObligateCarriers(C.people, C.babies);
+  Object.assign(st, { phase: "done", done: true, wrong: [], msg: null });
 }
 
 export function renderPedigree(ctx, { first = false } = {}) {
@@ -47,10 +56,10 @@ export function renderPedigree(ctx, { first = false } = {}) {
   const checkStatus = () => {
     const unknown = members.filter((id) => (st.status[id] ?? "unknown") === "unknown");
     if (unknown.length) {
-      st.msg = { kind: "partial", title: `還有 ${unknown.length} 人沒有標`, lines: ["每個人都要標：點一下是「沒有蠶豆症」，再點一下是「有蠶豆症」。"] };
+      st.msg = { kind: "partial", title: `還有 ${unknown.length} 人沒有標`, lines: [`每個人都要標：點一下是「${statusText(C).normal}」，再點一下是「${statusText(C).affected}」。`] };
     } else {
       st.attempts.status++;
-      const wrong = members.filter((id) => st.status[id] !== C.people[id].g6pd);
+      const wrong = members.filter((id) => st.status[id] !== C.people[id].trait);
       st.log.push({ t: Date.now(), check: "status", wrong });
       if (wrong.length) {
         st.wrong = st.attempts.status >= 2 ? wrong : [];
@@ -96,7 +105,7 @@ export function renderPedigree(ctx, { first = false } = {}) {
         } else {
           for (const o of missing) {
             const dad = C.people[o].father;
-            lines.push(dad && C.people[dad].g6pd === "affected"
+            lines.push(dad && C.people[dad].trait === "affected"
               ? `想想${labelOf(o)}：她的爸爸患病，爸爸的 X 一定會傳給誰？`
               : `想想${labelOf(o)}：她的兒子患病，兒子的 X 是從誰那裡來的？`);
           }
@@ -121,10 +130,10 @@ export function renderPedigree(ctx, { first = false } = {}) {
       narration(C.story.narrator, C.story.benchIntro.pedigree),
       interviewsPanel(C),
       h("section", { class: "rt-card" },
-        stepHead(1, "標出每個人有沒有蠶豆症", st.phase === "status" ? "active" : "done"),
+        stepHead(1, `標出每個人有沒有${C.traitInfo?.short ?? "這個性狀"}`, st.phase === "status" ? "active" : "done"),
         stepHead(2, "標出必為帶因者", st.phase === "carrier" ? "active" : st.phase === "done" ? "done" : "todo"),
         h("p", { class: "lm-help", style: "margin-top:.5rem" },
-          st.phase === "status" ? "點系譜上的每個人：點一下是「沒有蠶豆症」，再點一下是「有蠶豆症」（塗黑）。"
+          st.phase === "status" ? `點系譜上的每個人：點一下是「${statusText(C).normal}」，再點一下是「${statusText(C).affected}」（塗黑）。`
             : st.phase === "carrier" ? "點女性，標成帶因者（圓圈中間有一點）；再點一次取消。"
               : "系譜完成。"),
       ),
@@ -135,7 +144,7 @@ export function renderPedigree(ctx, { first = false } = {}) {
       st.phase === "carrier" && h("button", { type: "button", id: "check-carrier", class: "rt-btn primary st-block", onclick: checkCarriers }, "檢查帶因者"),
       st.done && feedback("correct", "兩張系譜都完成了",
         `必為帶因者：${obligateNow.map(labelOf).join("、")}。`,
-        "接下來想一想：嬰兒甲是男孩，他的蠶豆症致病基因會從誰那裡來？這兩張系譜能說明什麼？留到法庭上回答。"),
+        `接下來想一想：男孩的 X 染色體只來自母親。待鑑定的孩子如果有${C.traitInfo?.short ?? "這個性狀"}，致病基因可能從誰那裡來？這些系譜能說明什麼？留到法庭上回答。`),
     ],
     footer: h("a", { class: `rt-btn${st.done ? " primary" : ""}`, href: "#/bag" }, st.done ? "完成，回證物袋" : "回證物袋"),
   }));
@@ -191,7 +200,7 @@ function chartSvg(ch, C, st, activate, phaseNo) {
     const shape = p.sex === "M"
       ? s("rect", { x: n.x - R, y: n.y - R, width: R * 2, height: R * 2, class: cls })
       : s("circle", { cx: n.x, cy: n.y, r: R, class: cls });
-    const label = `${n.label.join("")}：${STATUS_TEXT[status]}${carrier ? "，帶因者" : ""}`;
+    const label = `${n.label.join("")}：${statusText(C)[status]}${carrier ? "，帶因者" : ""}`;
     const onkey = (e) => {
       if (e.key === "Enter" || e.key === " ") {
         e.preventDefault();
@@ -230,7 +239,7 @@ function legend() {
   return h("p", { class: "lm-legend" },
     item(box(s("rect", { x: 3, y: 3, width: 14, height: 14, class: "lm-pnode is-normal" })), "男性"),
     item(box(s("circle", { cx: 10, cy: 10, r: 7, class: "lm-pnode is-normal" })), "女性"),
-    item(box(s("rect", { x: 3, y: 3, width: 14, height: 14, class: "lm-pnode is-affected" })), "有蠶豆症"),
+    item(box(s("rect", { x: 3, y: 3, width: 14, height: 14, class: "lm-pnode is-affected" })), "有這個性狀"),
     item(box([s("circle", { cx: 10, cy: 10, r: 7, class: "lm-pnode is-normal" }), s("circle", { cx: 10, cy: 10, r: 2.5, class: "lm-pdot" })]), "帶因者"),
   );
 }

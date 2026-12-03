@@ -1,6 +1,6 @@
 // 電泳台：點樣 → 通電設定（電極方向、時間）→ 讀膠。
-// 標準品用「等位基因標準品」（真實 STR 鑑定的做法）：每條帶直接標重複次數，學生把嬰兒的條帶水平對過去讀數字。
-// 父母的條帶由技術員先判讀；學生只讀兩名嬰兒（控制在一節課的時間內）。
+// 標準品用「等位基因標準品」（真實 STR 鑑定的做法）：每條帶直接標重複次數，學生把待鑑定者的條帶水平對過去讀數字。
+// 比對對象的條帶由技術員先判讀；學生只讀待鑑定者（控制在一節課的時間內）。
 // 教師可在網址加 ?gel=result，直接從「讀膠」開始（規格書 5.2 的「直接看結果」）。
 
 import { h, mount, rich } from "../dom.mjs";
@@ -33,8 +33,21 @@ export function gelState(ctx) {
   return st;
 }
 
+/** 教師預設進度：直接設成完成。 */
+export function completeGel(ctx) {
+  const { C } = ctx;
+  const st = gelState(ctx);
+  for (const b of gelReads(C)) st.reads[b] = C.evidence.str.profiles[b].map((p) => [...p]);
+  Object.assign(st, { order: defaultOrder(C), electrode: "bottom", time: C.benches.gel.goodTime, run: { mode: "normal" }, phase: "done", done: true, msg: null, wrongCells: [] });
+}
+
+/** 學生自己判讀的樣本：親子案是待鑑定的孩子；動物案件由 benches.gel.studentReads 指定。 */
+export function gelReads(C) {
+  return C.benches.gel.studentReads ?? C.babies;
+}
+
 export function defaultOrder(C) {
-  return [LADDER, ...C.benches.gel.technicianReads, ...C.babies];
+  return [LADDER, ...C.benches.gel.technicianReads, ...gelReads(C)];
 }
 
 /** 每個位點在膠上的範圍與位置（大片段在上、小片段在下）。 */
@@ -64,7 +77,7 @@ export function renderGel(ctx, { first = false } = {}) {
   const { loci, profiles } = C.evidence.str;
   const redraw = () => keepFocus(() => renderGel(ctx));
   const nameOf = (id) => (id === LADDER ? "標準" : id);
-  const samples = [LADDER, ...cfg.technicianReads, ...C.babies];
+  const samples = [LADDER, ...cfg.technicianReads, ...gelReads(C)];
   const set = (patch) => { Object.assign(st, patch); ctx.save(); redraw(); };
 
   // ---------- 1. 點樣 ----------
@@ -128,7 +141,7 @@ export function renderGel(ctx, { first = false } = {}) {
           } else {
             st.run = { mode: "normal" };
             st.phase = "read";
-            st.msg = { kind: "correct", title: "電泳完成", lines: ["條帶分開了。接下來讀嬰兒的條帶。"] };
+            st.msg = { kind: "correct", title: "電泳完成", lines: ["條帶分開了。接下來讀待鑑定者的條帶。"] };
           }
           ctx.save();
           redraw();
@@ -142,10 +155,10 @@ export function renderGel(ctx, { first = false } = {}) {
   let readCard = null;
   if (st.phase === "read" || st.phase === "done") {
     const done = st.phase === "done";
-    for (const b of C.babies) st.reads[b] ??= loci.map(() => [null, null]);
+    for (const b of gelReads(C)) st.reads[b] ??= loci.map(() => [null, null]);
     const cellWrong = (b, i) => st.wrongCells.includes(`${b}|${i}`);
     // 作答：每個嬰兒一個區塊、每個位點一列（手機上一列放不下六個選單）
-    const inputs = !done && h("div", { class: "lm-read-grid" }, C.babies.map((b, bi) =>
+    const inputs = !done && h("div", { class: "lm-read-grid" }, gelReads(C).map((b, bi) =>
       h("fieldset", { class: "lm-read-baby" },
         h("legend", null, `${b}的條帶（重複次數）`),
         loci.map((l, i) => h("div", { class: `lm-read-row${cellWrong(b, i) ? " is-wrong" : ""}` },
@@ -170,7 +183,7 @@ export function renderGel(ctx, { first = false } = {}) {
     const table = done && h("div", { class: "lm-table-wrap" }, h("table", { class: "lm-table lm-read-table" },
       h("thead", null, h("tr", null, h("th", { scope: "col" }, "樣本"), loci.map((l) => h("th", { scope: "col" }, l.name)))),
       h("tbody", null,
-        C.babies.map((b) => h("tr", null, h("th", { scope: "row" }, b), loci.map((_, i) => h("td", null, profiles[b][i].join(", "))))),
+        gelReads(C).map((b) => h("tr", null, h("th", { scope: "row" }, b), loci.map((_, i) => h("td", null, profiles[b][i].join(", "))))),
         cfg.technicianReads.map((id) => h("tr", { class: "lm-tech-row" },
           h("th", { scope: "row" }, `${id}＊`),
           loci.map((_, i) => h("td", null, profiles[id][i].join(", "))),
@@ -179,22 +192,22 @@ export function renderGel(ctx, { first = false } = {}) {
     ), h("p", { class: "lm-note" }, "＊技術員判讀"));
     readCard = h("section", { class: "rt-card" },
       stepHead(3, "讀膠", done ? "done" : "active"),
-      h("p", { class: "lm-help" }, rich(done ? "讀膠完成。嬰兒的條帶由你判讀，父母的由技術員判讀。"
-        : "把嬰兒的每條帶**水平往左**對到最左邊的標準，讀出重複次數。點一下條帶，會出現一條對照線。")),
+      h("p", { class: "lm-help" }, rich(done ? "讀膠完成。待鑑定者的條帶由你判讀，其他人的由技術員判讀。"
+        : "把待鑑定者的每條帶**水平往左**對到最左邊的標準，讀出重複次數。點一下條帶，會出現一條對照線。")),
       gelSvg(ctx, layout, st, { mode: "normal", interactive: !done }),
-      h("p", { class: "lm-note" }, done ? "表中數字是重複次數。" : `父母的條帶已由技術員判讀：${cfg.technicianReads.join("、")}（讀完嬰兒後一起列出）。`),
+      h("p", { class: "lm-note" }, done ? "表中數字是重複次數。" : `這些人的條帶已由技術員判讀：${cfg.technicianReads.join("、")}（讀完後一起列出）。`),
       inputs,
       table,
       !done && h("button", {
         type: "button", id: "check-read", class: "rt-btn primary st-block",
         onclick: () => {
-          const empty = C.babies.some((b) => st.reads[b].some((pair) => pair.some((v) => v == null)));
+          const empty = gelReads(C).some((b) => st.reads[b].some((pair) => pair.some((v) => v == null)));
           if (empty) {
             st.msg = { kind: "partial", title: "還有格子沒有填", lines: ["每個位點都要讀兩條帶；只看到一條時，表示兩條一樣長，兩格填同一個數字。"] };
           } else {
             st.attempts.read++;
             const wrong = [];
-            C.babies.forEach((b) => loci.forEach((_, i) => {
+            gelReads(C).forEach((b) => loci.forEach((_, i) => {
               const got = [...st.reads[b][i]].sort((x, y) => x - y).join(",");
               const want = [...profiles[b][i]].sort((x, y) => x - y).join(",");
               if (got !== want) wrong.push(`${b}|${i}`);
@@ -203,7 +216,7 @@ export function renderGel(ctx, { first = false } = {}) {
             if (wrong.length) {
               st.wrongCells = st.attempts.read >= 2 ? wrong : [];
               st.msg = { kind: "incorrect", title: `有 ${wrong.length} 個位點讀錯了`,
-                lines: ["把嬰兒的條帶**水平往左**對到標準，看對到哪個數字。點一下條帶會出現對照線。", st.attempts.read >= 2 && "紅框標出的是讀錯的位點。"] };
+                lines: ["把條帶**水平往左**對到標準，看對到哪個數字。點一下條帶會出現對照線。", st.attempts.read >= 2 && "紅框標出的是讀錯的位點。"] };
             } else {
               st.phase = "done";
               st.done = true;
@@ -232,7 +245,7 @@ export function renderGel(ctx, { first = false } = {}) {
       st.msg && st.phase !== "done" && feedback(st.msg.kind, st.msg.title, st.msg.lines),
       readCard,
       st.done && feedback("correct", "電泳與判讀完成", "結果已經記到證物三。",
-        "接下來想一想：每個嬰兒的每條帶，各是從誰那裡來的？留到法庭上回答。"),
+        "接下來想一想：這些條帶能說明誰和誰有關係？留到法庭上回答。"),
     ],
     footer: h("a", { class: `rt-btn${st.done ? " primary" : ""}`, href: "#/bag" }, st.done ? "完成，回證物袋" : "回證物袋"),
   }));
@@ -246,7 +259,10 @@ function gelSvg(ctx, layout, st, { mode, interactive = false }) {
   const W = 360;
   const H = layout.height;
   const lanes = st.order;
-  const laneX = (k) => LANE_X0 + k * LANE_DX;
+  // 泳道數依樣本數（標準品＋技術員判讀＋待鑑定）；樣本多時把間距縮小，仍放得進 360 寬
+  const nLanes = defaultOrder(C).length;
+  const dx = Math.min(LANE_DX, (W - LANE_X0 - BAND_W - 4) / Math.max(1, nLanes - 1));
+  const laneX = (k) => LANE_X0 + k * dx;
   const wellBottom = WELL_Y + 6;
   const mapY = (y) => (mode === "short" ? wellBottom + (y - wellBottom) * 0.2 : mode === "long" ? wellBottom + (y - wellBottom) * 1.9 : y);
   const plusTop = st.electrode === "top" && mode === "reverse";
@@ -260,7 +276,7 @@ function gelSvg(ctx, layout, st, { mode, interactive = false }) {
     parts.push(s("text", { x: 12, y: layout.gelBottom, class: "lm-electrode" }, plusTop ? "－" : "＋"));
   }
   // 樣品孔與名稱
-  for (let k = 0; k < 7; k++) {
+  for (let k = 0; k < nLanes; k++) {
     const id = lanes[k];
     parts.push(s("rect", { x: laneX(k), y: WELL_Y, width: BAND_W, height: 6, rx: 1.5, class: `lm-wellslot${id ? " is-loaded" : ""}` }));
     if (id) parts.push(s("text", { x: laneX(k) + BAND_W / 2, y: WELL_Y - 8, "text-anchor": "middle", class: "lm-lane-label" }, id === LADDER ? "標準" : id));

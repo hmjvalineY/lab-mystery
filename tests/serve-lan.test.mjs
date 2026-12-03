@@ -34,7 +34,7 @@ test("serve:lan 只提供遊戲首頁、其他路徑一律 404", async () => {
     const home = await fetch(`${base}/`);
     assert.equal(home.status, 200);
     assert.match(home.headers.get("content-type"), /text\/html/);
-    assert.ok((await home.text()).includes("globalThis.__CASE__"));
+    assert.ok((await home.text()).includes("globalThis.__CASES__"));
     for (const p of ["/package.json", "/web/app.mjs", "/..%2Fpackage.json", "/cases/case01/case.json"]) {
       assert.equal((await fetch(base + p)).status, 404, p);
     }

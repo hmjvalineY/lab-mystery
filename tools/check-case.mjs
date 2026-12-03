@@ -9,6 +9,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   aboCompatibility,
   strCompare,
+  strCompareFather,
+  seqDiff,
   strSharedBands,
   strBandSize,
   xObligateCarriers,
@@ -17,6 +19,7 @@ import {
   compareCarrierScore,
 } from "../lib/genetics.mjs";
 import { parseHandbook, collectMisconceptionRefs } from "../lib/handbook.mjs";
+import { larvaAnalysis, alibiCovers, alibiOn } from "../lib/larva.mjs";
 import { renderCards } from "./render-cards.mjs";
 
 const ABO_SET = new Set(["A", "B", "AB", "O"]);
@@ -43,6 +46,9 @@ export function checkCase(c, opts = {}) {
   const babies = c.babies ?? [];
   const families = c.families ?? {};
   const famNames = Object.keys(families);
+  // 動物案件（C 類）：沒有家庭與嬰兒，改問「誰是嫌疑人」；家庭相關的各節照樣執行但不印出
+  const animal = !!c.suspects;
+  const fsec = (title) => (animal ? [] : section(title));
 
   // ---------- 0. 基本結構 ----------
   const s0 = section("基本結構");
@@ -65,8 +71,21 @@ export function checkCase(c, opts = {}) {
   const solFams = babies.map((b) => sol[b]);
   if (babies.some((b) => !famNames.includes(sol[b]))) err("SOLUTION_INVALID", "solution 有嬰兒沒有對應到已知家庭");
   if (new Set(solFams).size !== solFams.length) err("SOLUTION_INVALID", "solution 把兩名以上嬰兒分給同一家");
-  s0.push(`人物 ${Object.keys(people).length} 位、家庭 ${famNames.length} 個、待鑑定嬰兒 ${babies.length} 名`);
-  s0.push(`正解：${babies.map((b) => `${b} → ${sol[b]}`).join("；")}`);
+  if (!animal) {
+    s0.push(`人物 ${Object.keys(people).length} 位、家庭 ${famNames.length} 個、待鑑定嬰兒 ${babies.length} 名`);
+    s0.push(`正解：${babies.map((b) => `${b} → ${sol[b]}`).join("；")}`);
+  }
+  const suspectNames = Object.keys(c.suspects ?? {});
+  const solKeys = Object.keys(sol);
+  const culprit = animal ? sol[solKeys[0]] : null;
+  if (animal) {
+    if (solKeys.length !== 1) err("SOLUTION_INVALID", "動物案件的 solution 要剛好一題");
+    if (!suspectNames.includes(culprit)) err("SOLUTION_INVALID", `solution 的答案 ${culprit} 不是嫌疑人`);
+    const opts = c.conclusionOptions?.[solKeys[0]] ?? [];
+    if (opts.join() !== suspectNames.join()) err("SOLUTION_INVALID", "conclusionOptions 要列出全部嫌疑人（順序相同）");
+    if (suspectNames.length < 2) err("SOLUTION_INVALID", "至少要有兩位嫌疑人");
+    s0.push(`嫌疑人 ${suspectNames.length} 位：${suspectNames.join("、")}；正解：${solKeys[0]} → ${culprit}`);
+  }
 
   // 所有「嬰兒→家庭」的一對一配對
   const assignments = permutations(famNames, babies.length).map((fams) =>
@@ -75,7 +94,7 @@ export function checkCase(c, opts = {}) {
   const isSolution = (a) => babies.every((b) => a[b] === sol[b]);
 
   // ---------- 1. 血型 ----------
-  const s1 = section("證據一：ABO 血型");
+  const s1 = fsec("證據一：ABO 血型");
   const bloodCompat = {}; // baby -> fam -> result
   for (const b of babies) {
     bloodCompat[b] = {};
@@ -106,22 +125,20 @@ export function checkCase(c, opts = {}) {
   const bloodOk = (a) => babies.every((b) => bloodCompat[b]?.[a[b]]?.compatible);
   if (!bloodOk(sol)) err("BLOOD_SOLUTION_INCOMPATIBLE", "正解的配對在血型上不可能成立");
   const bloodPossible = assignments.filter(bloodOk);
-  const bloodResult =
-    bloodPossible.length === assignments.length
-      ? "indistinguishable"
-      : bloodPossible.length === 1
-        ? "confirm"
-        : "exclude";
+  // 血型只能排除、不能確認：就算排除後只剩一種配對（靠「二選一」推出來的），強度仍算「可以排除」
+  const bloodResult = bloodPossible.length === assignments.length ? "indistinguishable" : "exclude";
   s1.push(`結論：可能的配對 ${bloodPossible.length}／${assignments.length} 種 → ${strengthLabel(bloodResult)}`);
   const bloodExpect = c.evidence?.blood?.expect;
   if (bloodExpect && bloodExpect !== bloodResult) {
     err("BLOOD_EXPECT_MISMATCH", `血型證據預期「${strengthLabel(bloodExpect)}」，實際算出「${strengthLabel(bloodResult)}」`);
   }
 
-  // ---------- 2. 系譜＋G6PD ----------
-  const s2 = section("證據二：系譜與 G6PD（X 性聯隱性）");
-  const g = c.evidence?.g6pd ?? {};
-  const g6pdStrengths = [];
+  // ---------- 2. 系譜＋X 性聯隱性性狀 ----------
+  const traitName = c.traitInfo?.short ?? "性聯性狀";
+  // 沒有 X 性聯證據的案件（例如母系尋親、動物案件）：照樣執行，但不印這一節
+  const s2 = c.evidence?.xlinked ? section(`證據二：系譜與${traitName}（X 性聯隱性）`) : [];
+  const g = c.evidence?.xlinked ?? {};
+  const xStrengths = [];
   for (const prob of xPedigreeProblems(people, babies)) err("PEDIGREE_INCONSISTENT", prob);
   const obligate = xObligateCarriers(people, babies);
   s2.push(`必為帶因者（程式推算）：${obligate.join("、") || "無"}`);
@@ -139,7 +156,7 @@ export function checkCase(c, opts = {}) {
     const bp = people[b];
     let favors = null;
     let strength = "none";
-    if (bp?.sex === "M" && bp.g6pd === "affected") {
+    if (bp?.sex === "M" && bp.trait === "affected") {
       // 兒子的 X 只來自母親：比較各家母親的帶因機率
       const scores = famNames.map((fam) => ({ fam, p: xCarrierProbability(families[fam].mother, people, babies) }));
       const zero = scores.filter((s) => s.p === 0);
@@ -155,30 +172,30 @@ export function checkCase(c, opts = {}) {
           scores.map((s) => `${families[s.fam].mother} ${probLabel(s.p)}`).join("、") +
           ` → ${favors ? `偏向 ${favors}（${strengthLabel(strength)}）` : "無法區分"}`,
       );
-      const affectedFathers = famNames.filter((fam) => people[families[fam].father]?.g6pd === "affected");
+      const affectedFathers = famNames.filter((fam) => people[families[fam].father]?.trait === "affected");
       for (const fam of affectedFathers) {
         s2.push(`  陷阱提醒：${families[fam].father} 患病，但父親只給兒子 Y 染色體，與 ${b} 的病無關`);
       }
-    } else if (bp?.sex === "M" && bp.g6pd === "normal") {
+    } else if (bp?.sex === "M" && bp.trait === "normal") {
       s2.push(`${b} 是未患病男孩 → 任何母親（含帶因者）都可能生出，無法區分`);
     } else {
       s2.push(`${b}：本程式目前只處理男嬰的 X 性聯推論，未評估`);
     }
     if (favors && favors !== sol[b]) {
-      err("G6PD_MISLEADS", `G6PD 證據讓 ${b} 偏向 ${favors}，與正解 ${sol[b]} 相反`);
+      err("XLINK_MISLEADS", `${traitName}證據讓 ${b} 偏向 ${favors}，與正解 ${sol[b]} 相反`);
     }
-    g6pdStrengths.push(strength);
+    xStrengths.push(strength);
     const ex = g.expect?.[b];
     if (ex && (ex.favors !== favors || ex.strength !== strength)) {
       err(
-        "G6PD_EXPECT_MISMATCH",
-        `${b} 的 G6PD 證據預期「${ex.favors ?? "無法區分"}／${strengthLabel(ex.strength)}」，實際算出「${favors ?? "無法區分"}／${strengthLabel(strength)}」`,
+        "XLINK_EXPECT_MISMATCH",
+        `${b} 的${traitName}證據預期「${ex.favors ?? "無法區分"}／${strengthLabel(ex.strength)}」，實際算出「${favors ?? "無法區分"}／${strengthLabel(strength)}」`,
       );
     }
   }
 
   // ---------- 3. STR 電泳 ----------
-  const s3 = section("證據三：DNA 電泳（STR）");
+  const s3 = section(animal ? "證據：個體比對（STR）" : "證據三：DNA 電泳（STR）");
   const str = c.evidence?.str ?? {};
   const loci = str.loci ?? [];
   const lociNames = loci.map((l) => l.name);
@@ -186,7 +203,11 @@ export function checkCase(c, opts = {}) {
   const minEx = str.minExclusionLoci ?? 2;
   if (minEx > loci.length) err("STR_MIN_EXCLUSION_IMPOSSIBLE", `minExclusionLoci=${minEx} 大於位點數 ${loci.length}`);
 
-  const needProfiles = [...babies, ...famNames.flatMap((f) => [families[f].father, families[f].mother])];
+  // mode：parents（雙親比對，預設）｜father（只有父親可以比對：每個位點至少一條和父親相同）
+  const strMode = str.mode ?? "parents";
+  const needProfiles = strMode === "identity"
+    ? [str.reference, ...Object.keys(str.items ?? {}), ...(str.controls ?? [])]
+    : [...babies, ...famNames.flatMap((f) => (strMode === "father" ? [families[f].father] : [families[f].father, families[f].mother]))];
   let profilesOk = true;
   for (const id of needProfiles) {
     const pr = profiles[id];
@@ -234,12 +255,14 @@ export function checkCase(c, opts = {}) {
       strEx[b] = {};
       for (const fam of famNames) {
         const { father, mother } = families[fam];
-        const { excluded } = strCompare(profiles[b], profiles[mother], profiles[father], lociNames);
+        const { excluded } = strMode === "father"
+          ? strCompareFather(profiles[b], profiles[father], lociNames)
+          : strCompare(profiles[b], profiles[mother], profiles[father], lociNames);
         strEx[b][fam] = excluded;
         s3.push(
           `${b} × ${fam}：` +
             (excluded.length === 0
-              ? "每個位點的兩條帶都能在父母身上各找到來源"
+              ? (strMode === "father" ? "每個位點都有一條帶和父親相同" : "每個位點的兩條帶都能在父母身上各找到來源")
               : `${excluded.length} 個位點無法解釋（` +
                 excluded
                   .map((e) => `${e.locus} ${e.child.join(",")}` + (e.unexplained.length ? ` 找不到 ${e.unexplained.join("、")}` : `：${e.note}`))
@@ -261,6 +284,7 @@ export function checkCase(c, opts = {}) {
       // 陷阱：只數相同條帶
       const shared = Object.values(families)
         .flatMap((f) => [f.father, f.mother])
+        .filter((id) => profiles[id])
         .map((id) => `${id} ${strSharedBands(profiles[b], profiles[id])} 條`);
       s3.push(`  ${b} 與各家長共有的條帶數（陷阱用）：${shared.join("、")}`);
     }
@@ -276,6 +300,26 @@ export function checkCase(c, opts = {}) {
         err("STR_TRAP_INEFFECTIVE", `只數條帶時 ${t.baby} 與 ${t.lure}（${lureN} 條）沒有比與 ${t.versus}（${versusN} 條）多，陷阱不會誤導`);
       }
     }
+    if (strMode === "identity") {
+      // 個體比對：查扣的檢體和屍體每個位點都要完全相同；對照的另一隻要有多個位點不同
+      const same = (x, y, i) => [...profiles[x][i]].sort((a, b) => a - b).join() === [...profiles[y][i]].sort((a, b) => a - b).join();
+      const diffLoci = (x, y) => loci.filter((_, i) => !same(x, y, i)).map((l) => l.name);
+      let ok = true;
+      for (const [item, owner] of Object.entries(str.items ?? {})) {
+        const d = diffLoci(item, str.reference);
+        s3.push(`${item}（${owner}）× ${str.reference}：${d.length ? `${d.length} 個位點不同（${d.join("、")}）` : "每個位點都完全相同"}`);
+        if (d.length) { ok = false; err("STR_IDENTITY", `${item} 和 ${str.reference} 有位點不同，不是同一隻`); }
+        if (owner !== culprit) err("STR_IDENTITY", `和屍體相同的 ${item} 屬於 ${owner}，不是正解 ${culprit}`);
+      }
+      for (const ctl of str.controls ?? []) {
+        const d = diffLoci(ctl, str.reference);
+        s3.push(`對照 ${ctl} × ${str.reference}：${d.length} 個位點不同`);
+        if (d.length < minEx) err("STR_WEAK_EXCLUSION", `對照 ${ctl} 和 ${str.reference} 只有 ${d.length} 個位點不同，少於 ${minEx}`);
+        if (d.length === loci.length) warn("STR_TRAP_INEFFECTIVE", `對照 ${ctl} 沒有任何位點和 ${str.reference} 相同，「一個位點相同就是同一隻」的陷阱沒有著力點`);
+      }
+      strResult = ok && Object.keys(str.items ?? {}).length ? "confirm" : "indistinguishable";
+      s3.push(`結論：${strengthLabel(strResult)}`);
+    }
     const strOk = (a) => babies.every((b) => strEx[b][a[b]].length === 0);
     const strPossible = assignments.filter(strOk);
     if (strPossible.length !== 1) {
@@ -283,12 +327,140 @@ export function checkCase(c, opts = {}) {
     } else if (!isSolution(strPossible[0])) {
       err("STR_WRONG_SOLUTION", "STR 唯一吻合的配對不是正解");
     }
-    s3.push(`結論：完全吻合的配對 ${strPossible.length} 種 → ${strPossible.length === 1 ? "確認" : "無法確認"}`);
-    strResult = strPossible.length === 1 && !errors.some((e) => e.code === "STR_BABY_AMBIGUOUS") ? "confirm" : "indistinguishable";
+    if (strMode !== "identity") {
+      s3.push(`結論：完全吻合的配對 ${strPossible.length} 種 → ${strPossible.length === 1 ? "確認" : "無法確認"}`);
+      strResult = strPossible.length === 1 && !errors.some((e) => e.code === "STR_BABY_AMBIGUOUS") ? "confirm" : "indistinguishable";
+    }
+  }
+
+  // ---------- 3b. 粒線體 DNA（母系） ----------
+  let mtResult = null;
+  if (c.evidence?.mtdna) {
+    const s3b = section("證據：粒線體 DNA（母系比對）");
+    const mt = c.evidence.mtdna;
+    const samples = mt.samples ?? {};
+    const len = Object.values(samples)[0]?.length ?? 0;
+    for (const [id, seq] of Object.entries(samples)) {
+      if (!people[id]) err("MTDNA_STRUCT", `粒線體檢體 ${id} 不在 people 裡`);
+      if (!/^[ACGT]+$/.test(seq)) err("MTDNA_STRUCT", `${id} 的序列只能有 A、C、G、T`);
+      if (seq.length !== len) err("MTDNA_STRUCT", `${id} 的序列長度 ${seq.length} 和其他檢體（${len}）不同`);
+    }
+    const query = mt.query;
+    if (!samples[query]) err("MTDNA_STRUCT", `要比對的檢體 ${query} 沒有序列`);
+    const minDiff = mt.minDiffExclude ?? 2;
+    const verdicts = {};
+    for (const fam of famNames) {
+      const lineage = mt.lineage?.[fam] ?? [];
+      if (!lineage.length) err("MTDNA_STRUCT", `${fam} 沒有母系親屬的檢體（lineage）`);
+      const diffs = lineage.filter((id) => samples[id]).map((id) => ({ id, n: seqDiff(samples[query] ?? "", samples[id]).length }));
+      s3b.push(`${query} × ${fam} 母系（${diffs.map((d) => `${d.id} 差 ${d.n} 處`).join("、")}）`);
+      if (diffs.length && diffs.every((d) => d.n === 0)) verdicts[fam] = "match";
+      else if (diffs.length && diffs.every((d) => d.n >= minDiff)) verdicts[fam] = "exclude";
+      else {
+        verdicts[fam] = "unclear";
+        err("MTDNA_AMBIGUOUS", `${fam} 的母系親屬和 ${query} 有的相同、有的只差一點（${diffs.map((d) => d.n).join("、")}），無法判斷`);
+      }
+      // 同一家的母系親屬彼此要相同
+      const seqs = new Set(lineage.map((id) => samples[id]));
+      if (seqs.size > 1) err("MTDNA_STRUCT", `${fam} 的母系親屬序列彼此不同：同一條母系的粒線體 DNA 應該一樣`);
+    }
+    const sb = babies.length ? sol[babies[0]] : null;
+    if (sb && verdicts[sb] !== "match") err("MTDNA_WRONG", `${query} 的粒線體 DNA 和正解家庭 ${sb} 的母系不同`);
+    for (const fam of famNames) if (fam !== sb && verdicts[fam] === "match") err("MTDNA_WRONG", `${query} 的粒線體 DNA 也和 ${fam} 的母系相同，無法排除`);
+    // 不屬於任何母系的檢體（父親、表哥）要和孩子不同，陷阱才有意義
+    for (const id of mt.distractors ?? []) {
+      const n = seqDiff(samples[query] ?? "", samples[id] ?? "").length;
+      s3b.push(`干擾檢體 ${id}：和 ${query} 差 ${n} 處`);
+      if (n < minDiff) err("MTDNA_DISTRACTOR", `干擾檢體 ${id} 和 ${query} 只差 ${n} 處，陷阱沒有意義`);
+    }
+    const excludedOthers = famNames.filter((f) => f !== sb).every((f) => verdicts[f] === "exclude");
+    mtResult = verdicts[sb] === "match" && excludedOthers ? "exclude" : "indistinguishable";
+    s3b.push(`結論：${strengthLabel(mtResult)}（相同只能支持同一母系；不同才能排除）`);
+    if (mt.expect && mt.expect !== mtResult) err("MTDNA_EXPECT_MISMATCH", `粒線體證據預期「${strengthLabel(mt.expect)}」，實際算出「${strengthLabel(mtResult)}」`);
+    if (c.benches?.sequence) {
+      const sq = c.benches.sequence;
+      if (sq.query !== query) err("BENCH_SEQUENCE", `序列比對台的 query（${sq.query}）和 evidence.mtdna.query（${query}）不同`);
+      for (const r of sq.references ?? []) if (!samples[r]) err("BENCH_SEQUENCE", `序列比對台的參考檢體 ${r} 沒有序列`);
+    }
+  }
+
+  // ---------- 3c. 動物案件：蠅蛆與 DNA 條碼 ----------
+  let larvaResult = null;
+  let barcodeResult = null;
+  if (c.evidence?.larva) {
+    const sl = section("證據：蠅蛆與死亡時間（教學用簡化數據）");
+    const L = c.evidence.larva;
+    const A = larvaAnalysis(L);
+    const days = L.days ?? [];
+    const dayName = (i) => days[i]?.date ?? `第 ${i} 天`;
+    if (!days.length || days.some((d) => typeof d.mean !== "number" || !d.date)) err("LARVA_STRUCT", "days 每一天都要有 date 與 mean");
+    if ((L.specimens ?? []).filter((x) => x === A.oldest).length !== 1) err("LARVA_STRUCT", "最大的蛆要剛好一隻，學生才挑得出來");
+    if (!A.stage) err("LARVA_STRUCT", `最大的蛆 ${A.oldest} mm 不在任何齡期的範圍內`);
+    for (const x of L.specimens ?? []) if (!(L.stages ?? []).some((st) => x >= st.minLen && x <= st.maxLen)) err("LARVA_STRUCT", `標本 ${x} mm 不在任何齡期的範圍內`);
+    if (A.lay == null) err("LARVA_STRUCT", "溫度紀錄的天數不夠，累積不到所需的度日");
+    if (!(Number.isInteger(L.lastSeen) && L.lastSeen >= 0 && A.lay != null && L.lastSeen < A.lay)) err("LARVA_STRUCT", "最後目擊日（lastSeen）要早於最晚產卵日");
+    sl.push(`最大的蛆 ${A.oldest} mm → ${A.stage?.name}（需 ${A.need} 度日）；最晚產卵日 ${dayName(A.lay)}；死亡範圍 ${A.window ? `${dayName(A.window[0])}～${dayName(A.window[1])}` : "無"}`);
+    sl.push(`誘答：照課本天數 → ${dayName(A.naive)}；下限當 0 °C → ${dayName(A.base0)}`);
+    if (A.naive === A.lay) err("LARVA_TRAP", "照課本天數推算和正確答案同一天，「忽略溫度」的陷阱沒有意義");
+    if (A.base0 === A.lay) err("LARVA_TRAP", "發育下限當成 0 °C 也得到同一天，「下限溫度」的陷阱沒有意義");
+    if (!days.slice(A.lay ?? 0).some((d) => d.mean < L.baseTemp)) warn("LARVA_TRAP", "推算期間沒有任何一天低於發育下限");
+    const excluded = suspectNames.filter((sname) => alibiCovers(L.alibis?.[sname], A.window));
+    for (const sname of suspectNames) {
+      const al = L.alibis?.[sname];
+      sl.push(`${sname}：${al ? `不在場 ${dayName(al.from)}～${dayName(al.to)}` : "沒有不在場證明"} → ${excluded.includes(sname) ? "可以排除" : "不能排除"}`);
+    }
+    if (excluded.includes(culprit)) err("LARVA_WRONG", `正解 ${culprit} 的不在場證明涵蓋整個死亡範圍`);
+    larvaResult = excluded.length === suspectNames.length - 1 && !excluded.includes(culprit) ? "exclude" : excluded.length === 0 ? "indistinguishable" : null;
+    if (!larvaResult) err("LARVA_WRONG", "蠅蛆證據排除的嫌疑人不合理");
+    // 誘答「照課本天數」要指向錯的強度：排除型 → 那天被排除的人在場；無法區分型 → 那天另一人不在場
+    const other = suspectNames.find((x) => x !== culprit);
+    const naiveHasAlibi = alibiOn(L.alibis?.[other], A.naive);
+    if (larvaResult === "exclude" && naiveHasAlibi) err("LARVA_TRAP", `照課本天數推到的 ${dayName(A.naive)}，${other} 仍有不在場證明，陷阱不會誤導`);
+    if (larvaResult === "indistinguishable" && !naiveHasAlibi) err("LARVA_TRAP", `照課本天數推到的 ${dayName(A.naive)}，${other} 沒有不在場證明，陷阱不會誤導`);
+    sl.push(`結論：${strengthLabel(larvaResult)}`);
+    if (L.expect && L.expect !== larvaResult) err("LARVA_EXPECT_MISMATCH", `蠅蛆證據預期「${strengthLabel(L.expect)}」，實際算出「${strengthLabel(larvaResult)}」`);
+  }
+  if (c.evidence?.barcode) {
+    const sb = section("證據：DNA 條碼（物種鑑定）");
+    const B = c.evidence.barcode;
+    const samples = B.samples ?? {};
+    const q = samples[B.query];
+    if (!q) err("BARCODE_STRUCT", `要鑑定的檢體 ${B.query} 沒有序列`);
+    for (const [id, seq] of Object.entries(samples)) {
+      if (!/^[ACGT]+$/.test(seq)) err("BARCODE_STRUCT", `${id} 的序列只能有 A、C、G、T`);
+      if (q && seq.length !== q.length) err("BARCODE_STRUCT", `${id} 的序列長度和 ${B.query} 不同`);
+    }
+    const refs = Object.keys(B.references ?? {});
+    const diffs = refs.filter((r) => samples[r]).map((r) => ({ r, n: seqDiff(q ?? "", samples[r]).length })).sort((a, b) => a.n - b.n);
+    for (const d of diffs) sb.push(`${B.query} × ${d.r}（${B.references[d.r].species}${B.references[d.r].protected ? "，保育類" : ""}）：差 ${d.n} 處`);
+    const best = diffs[0];
+    const maxSame = B.sameSpeciesMax ?? 2;
+    const gap = B.minSpeciesGap ?? 5;
+    if (!best || best.n > maxSame) err("BARCODE_AMBIGUOUS", `最接近的參考序列也差 ${best?.n} 處，超過同種的上限 ${maxSame}`);
+    if (best && best.n === 0) warn("BARCODE_TRAP", "查扣檢體和參考序列完全相同，「差一個就是不同種」的陷阱沒有著力點");
+    if (diffs.slice(1).some((d) => d.n < gap)) err("BARCODE_AMBIGUOUS", `其他物種的參考序列差異要至少 ${gap} 處`);
+    const sp = best && B.references[best.r];
+    if (!sp?.protected) err("BARCODE_WRONG", "查扣檢體最接近的物種不是保育類，案件不成立");
+    if (B.claim && sp && B.claim === sp.species) err("BARCODE_WRONG", "嫌疑人宣稱的物種和鑑定結果相同，沒有矛盾");
+    if (B.owner !== culprit) err("BARCODE_WRONG", `查扣檢體屬於 ${B.owner}，不是正解 ${culprit}`);
+    // 物種相同只能支持，不能確認是同一隻
+    barcodeResult = sp?.protected && B.owner === culprit ? "support" : "indistinguishable";
+    sb.push(`結論：最接近 ${sp?.species ?? "無"} → ${strengthLabel(barcodeResult)}（物種相同不等於同一隻）`);
+    if (B.expect && B.expect !== barcodeResult) err("BARCODE_EXPECT_MISMATCH", `DNA 條碼預期「${strengthLabel(B.expect)}」，實際算出「${strengthLabel(barcodeResult)}」`);
+    const sq = c.benches?.sequence;
+    if (sq?.source === "barcode") {
+      if (sq.query !== B.query) err("BENCH_SEQUENCE", `序列比對台的 query（${sq.query}）和 evidence.barcode.query（${B.query}）不同`);
+      for (const r of sq.references ?? []) if (!samples[r]) err("BENCH_SEQUENCE", `序列比對台的參考檢體 ${r} 沒有序列`);
+    }
+  }
+  if (animal) {
+    const results = { 蠅蛆: larvaResult, 條碼: barcodeResult, 個體STR: strResult };
+    section("整體").push(`三項證據：${Object.entries(results).map(([k, v]) => `${k} ${strengthLabel(v)}`).join("、")}`);
+    if (strResult !== "confirm") err("NOT_UNIQUE", "動物案件需要個體比對能確認");
   }
 
   // ---------- 4. 整體唯一解 ----------
-  const s4 = section("整體");
+  const s4 = fsec("整體");
   if (profilesOk) {
     const allOk = assignments.filter((a) => bloodOk(a) && babies.every((b) => strEx[b][a[b]].length === 0));
     s4.push(`三項證據合起來可能的配對：${allOk.length} 種`);
@@ -296,7 +468,7 @@ export function checkCase(c, opts = {}) {
   }
 
   // ---------- 5. 訪談紀錄 ↔ 系譜 ----------
-  const s5 = section("訪談紀錄與系譜");
+  const s5 = fsec("訪談紀錄與系譜");
   const ROLES = new Set(["clue", "uncertainty", "trap", "distractor"]);
   const stated = new Map(); // person -> Set(status)
   for (const [i, iv] of (c.interviews ?? []).entries()) {
@@ -312,17 +484,17 @@ export function checkCase(c, opts = {}) {
       if (f.mention && !iv.text.includes(f.mention)) {
         err("INTERVIEW_MENTION", `${tag} 的文字裡找不到「${f.mention}」（${f.person}）`);
       }
-      if (f.g6pd && f.g6pd !== p.g6pd) {
-        err("INTERVIEW_CONTRADICTS", `${tag} 說 ${f.person} 是「${f.g6pd}」，系譜資料是「${p.g6pd}」`);
+      if (f.trait && f.trait !== p.trait) {
+        err("INTERVIEW_CONTRADICTS", `${tag} 說 ${f.person} 是「${f.trait}」，系譜資料是「${p.trait}」`);
       }
       if (!stated.has(f.person)) stated.set(f.person, new Set());
-      stated.get(f.person).add(f.g6pd);
+      stated.get(f.person).add(f.trait);
     }
   }
-  const pedigreeMembers = Object.entries(people).filter(([id, p]) => p.g6pd && !babies.includes(id));
+  const pedigreeMembers = Object.entries(people).filter(([id, p]) => p.trait && !babies.includes(id));
   for (const [id, p] of pedigreeMembers) {
-    if (p.g6pdSource === "screening") continue;
-    if (!stated.has(id)) err("PEDIGREE_FACT_MISSING", `${id} 的 G6PD 狀態沒有出現在任何訪談句子裡，學生畫不出來`);
+    if (p.traitSource === "screening") continue;
+    if (!stated.has(id)) err("PEDIGREE_FACT_MISSING", `${id} 的${c.traitInfo?.short ?? "性狀"}狀態沒有出現在任何訪談句子裡，學生畫不出來`);
   }
   for (const id of stated.keys()) {
     if (babies.includes(id)) warn("INTERVIEW_BABY", `訪談直接提到待鑑定的 ${id}`);
@@ -330,7 +502,7 @@ export function checkCase(c, opts = {}) {
   s5.push(`訪談 ${(c.interviews ?? []).length} 句；系譜成員 ${pedigreeMembers.length} 位，訪談涵蓋 ${[...stated.keys()].length} 位`);
   for (const fam of famNames) {
     const n = (c.interviews ?? []).filter((iv) => iv.family === fam).length;
-    if (n < 3 || n > 4) warn("INTERVIEW_LENGTH", `${fam} 的訪談有 ${n} 句（規格書建議 3–4 句）`);
+    if ((c.interviews ?? []).length && (n < 3 || n > 4)) warn("INTERVIEW_LENGTH", `${fam} 的訪談有 ${n} 句（規格書建議 3–4 句）`);
   }
 
   // ---------- 6. 文件同步 ----------
@@ -466,10 +638,11 @@ export function checkCase(c, opts = {}) {
         else if (pos.has(fam.father) && !(uc.y > pos.get(fam.father).y)) err("BENCH_PEDIGREE", `${where} 的待鑑定寶寶沒有畫在父母下一列`);
       }
     }
-    const members = Object.entries(people).filter(([id, p]) => p.g6pd && !babies.includes(id)).map(([id]) => id);
+    const members = Object.entries(people).filter(([id, p]) => p.trait && !babies.includes(id)).map(([id]) => id);
     for (const id of members) if (!seenNodes.has(id)) err("BENCH_PEDIGREE", `系譜成員 ${id} 沒有出現在任何系譜骨架上`);
     const gel = c.benches.gel;
     if (gel && !gel.timeOptions?.includes(gel.goodTime)) err("BENCH_GEL", `電泳台的正確通電時間 ${gel.goodTime} 不在選項 ${gel.timeOptions} 裡`);
+    for (const id of gel?.studentReads ?? []) if (!profiles[id]) err("BENCH_GEL", `電泳台要學生判讀的 ${id} 沒有 STR 資料`);
     for (const id of gel?.technicianReads ?? []) {
       if (!profiles[id]) err("BENCH_GEL", `電泳台「技術員已判讀」的 ${id} 沒有 STR 資料`);
       if (babies.includes(id)) err("BENCH_GEL", `電泳台不能替待鑑定的 ${id} 代為判讀`);
@@ -512,11 +685,14 @@ export function checkCase(c, opts = {}) {
     const strongest = (arr) => arr.reduce((a, b) => (STRENGTH_ORDER.indexOf(b) > STRENGTH_ORDER.indexOf(a) ? b : a), "none");
     const computed = {
       blood: bloodResult,
-      g6pd: (() => {
-        const s = strongest(g6pdStrengths);
+      xlinked: (() => {
+        const s = strongest(xStrengths);
         return s === "none" ? "indistinguishable" : s;
       })(),
       str: strResult,
+      mtdna: mtResult,
+      larva: larvaResult,
+      barcode: barcodeResult,
     };
     for (const k of ["indistinguishable", "exclude", "support", "confirm"]) {
       if (!STRENGTHS.includes(k)) err("CARDS_STRENGTH", `strengths 缺少「${k}」`);
@@ -534,7 +710,7 @@ export function checkCase(c, opts = {}) {
 
     for (const ev of rs.evidence ?? []) {
       const where = `${ev.id}（${ev.name}）`;
-      if (!["blood", "g6pd", "str"].includes(ev.source)) err("CARDS_SOURCE", `${where} 的 source「${ev.source}」不合法`);
+      if (!["blood", "xlinked", "str", "mtdna", "larva", "barcode"].includes(ev.source)) err("CARDS_SOURCE", `${where} 的 source「${ev.source}」不合法`);
       if (!STRENGTHS.includes(ev.expectStrength)) err("CARDS_STRENGTH", `${where} 的 expectStrength「${ev.expectStrength}」不合法`);
       else if (computed[ev.source] && computed[ev.source] !== ev.expectStrength) {
         err(
@@ -610,6 +786,11 @@ export function checkCase(c, opts = {}) {
         reveal.push(new RegExp(`(${b}|${short})(就|應該|一定)?(是|屬於)${fam}`));
       }
     }
+    if (animal) {
+      for (const k of solKeys) {
+        for (const o of c.conclusionOptions?.[k] ?? []) reveal.push(new RegExp(`(${k}|兇手|盜獵的人)(就|應該|一定)?是${o}`));
+      }
+    }
     for (const { where, level, text } of judgeLines) {
       const tag = `${where} 第 ${level} 段`;
       if (sentences(text) > 3) err("JUDGE_TOO_LONG", `${tag} 超過三句：${text}`);
@@ -670,7 +851,7 @@ function checkStory(c, err) {
       if (!(c.interviews ?? []).some((iv) => iv.family === gp.family)) err("STORY_STRUCT", `${gp.family} 沒有任何訪談句子`);
     }
   }
-  for (const k of ["blood", "pedigree", "gel", "court"]) {
+  for (const k of [...(c.benchOrder ?? ["blood", "pedigree", "gel"]), "court"]) {
     if (!st.benchIntro?.[k]) err("STORY_STRUCT", `story.benchIntro 缺少 ${k}`);
   }
   if (st.subtitle && !st.subtitle.includes(c.title)) err("STORY_STRUCT", `story.subtitle「${st.subtitle}」沒有包含案件名稱「${c.title}」`);
@@ -748,7 +929,7 @@ function parseField(field, cell) {
       const m = cell.match(/^(AB|A|B|O)\s*型?(?![A-Za-z])/);
       return m ? m[1] : undefined;
     }
-    case "g6pd":
+    case "trait":
       if (cell.includes("缺乏")) return "affected";
       if (cell.includes("正常")) return "normal";
       return undefined;
@@ -804,15 +985,62 @@ export function formatReport(result, title) {
 
 // ---------- 命令列 ----------
 
+/** 案件清單（cases/index.json）的檢查：編號、案號不重複，資料夾與 id 對得上。 */
+export function checkIndex(index, readCaseId) {
+  const errors = [];
+  const ids = new Set();
+  const nos = new Set();
+  for (const m of index.cases ?? []) {
+    if (ids.has(m.id)) errors.push(`案件編號重複：${m.id}`);
+    if (nos.has(m.no)) errors.push(`案號重複：${m.no}`);
+    ids.add(m.id);
+    nos.add(m.no);
+    if (!index.types?.[m.type]) errors.push(`${m.id} 的類型 ${m.type} 不在 types 裡`);
+    const actual = readCaseId(m);
+    if (actual !== m.id) errors.push(`${m.id} 的資料夾 cases/${m.dir} 裡，case.json 的 id 是 ${actual ?? "（讀不到）"}`);
+  }
+  if (!(index.cases ?? []).some((m) => m.enabled !== false)) errors.push("沒有任何啟用中的案件");
+  return errors;
+}
+
 const isMain = process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
 if (isMain) {
   const args = process.argv.slice(2);
   const asJson = args.includes("--json");
+  const verbose = args.includes("--verbose");
   const here = dirname(fileURLToPath(import.meta.url));
-  const casePath = args.find((a) => !a.startsWith("--")) ?? resolve(here, "../cases/case01/case.json");
-  const { c, docs } = loadCase(casePath);
-  const result = checkCase(c, { docs });
-  if (asJson) console.log(JSON.stringify(result, null, 2));
-  else console.log(formatReport(result, `${c.id}「${c.title}」`));
-  process.exit(result.ok ? 0 : 1);
+  const given = args.find((a) => !a.startsWith("--"));
+  if (given) {
+    // 只檢查一案：印出完整報告
+    const { c, docs } = loadCase(given);
+    const result = checkCase(c, { docs });
+    if (asJson) console.log(JSON.stringify(result, null, 2));
+    else console.log(formatReport(result, `${c.id}「${c.title}」`));
+    process.exit(result.ok ? 0 : 1);
+  }
+  // 不給路徑：檢查案件清單與清單裡的每一案；只有出錯的案件印完整報告（--verbose 全部印）
+  const casesDir = resolve(here, "../cases");
+  const index = JSON.parse(readFileSync(resolve(casesDir, "index.json"), "utf8"));
+  const indexErrors = checkIndex(index, (m) => {
+    try {
+      return JSON.parse(readFileSync(resolve(casesDir, m.dir, "case.json"), "utf8")).id;
+    } catch {
+      return null;
+    }
+  });
+  let bad = indexErrors.length;
+  for (const e of indexErrors) console.log(`✘ [INDEX] ${e}`);
+  const all = [];
+  for (const m of index.cases) {
+    const { c, docs } = loadCase(resolve(casesDir, m.dir, "case.json"));
+    const result = checkCase(c, { docs });
+    all.push({ id: c.id, result });
+    if (!result.ok) bad++;
+    if (asJson) continue;
+    if (!result.ok || verbose) console.log(formatReport(result, `${c.id}「${c.title}」`) + "\n");
+    else console.log(`✔ ${String(m.no).padStart(2, "0")} ${c.id}「${c.title}」${result.warnings.length ? `（警告 ${result.warnings.length}）` : ""}`);
+  }
+  if (asJson) console.log(JSON.stringify({ indexErrors, cases: all }, null, 2));
+  else console.log(bad ? `\n✘ 有 ${bad} 處錯誤（共 ${index.cases.length} 案）` : `\n✔ 全部通過：${index.cases.length} 案的資料都一致，且各只有一個正解。`);
+  process.exit(bad ? 1 : 0);
 }

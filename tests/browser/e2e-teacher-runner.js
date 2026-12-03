@@ -29,7 +29,7 @@
     noOverflow("教師選單");
 
     // 2. 作答情境：逐一載入、送審、比對預期
-    const all = globalThis.__SCENARIOS__.scenarios;
+    const all = globalThis.__SCENARIOS__.case01.scenarios;
     const usable = all.filter((s) => s.expect.verdict !== "invalid");
     check("作答情境清單列出可用的情境（不含格式錯誤）", $$("#scenario-list button").length === usable.length,
       `${$$("#scenario-list button").length}／${usable.length}：${$("#scenario-list")?.textContent.slice(0, 200)}`);
@@ -88,6 +88,25 @@
     await wait(20);
     check("勾選關閉提示升級 → 網址加 hints=off", link().includes("gel=result") && link().includes("hints=off"), link());
     check("學生網址不含教師模式", !link().includes("teacher"), link());
+
+    // 5. 分配案件
+    check("有「目前的案件」切換選單", $("#case-switch")?.options.length === globalThis.__CASE_INDEX__.cases.length);
+    const groupsBox = $("#plan-groups");
+    groupsBox.value = "12-15\n03-08\n21-22";
+    groupsBox.dispatchEvent(new Event("input", { bubbles: true }));
+    await wait(50);
+    check("輸入組別後列出分配表", $$("#assign-table tbody tr").length === 3, $("#assign-table")?.textContent.slice(0, 80));
+    const roundBox = $("#plan-round");
+    roundBox.value = "302-1203";
+    roundBox.dispatchEvent(new Event("input", { bubbles: true }));
+    await wait(50);
+    check("設定上課代號 → 網址帶 plan 參數", link().includes("plan="), link());
+    const sel = $("#assign-0");
+    sel.value = globalThis.__CASE_INDEX__.cases.at(-1).id;
+    sel.dispatchEvent(new Event("change", { bubbles: true }));
+    await wait(50);
+    check("老師指定後表格標示「指定」", $$("#assign-table tbody tr")[0]?.textContent.includes("指定"), $$("#assign-table tbody tr")[0]?.textContent);
+    noOverflow("教師選單（分配表）");
   } catch (e) {
     results.push({ name: "測試執行中發生例外", ok: false, detail: String((e && e.stack) || e) });
   }

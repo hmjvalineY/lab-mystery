@@ -334,6 +334,24 @@ a.ik-card { text-decoration: none; }
 .lm-read-pair select[aria-invalid="true"] { border-color: var(--bad); }
 .lm-tech-row th, .lm-tech-row td { color: var(--ink-2); }
 
+/* 序列比對台 */
+.lm-seq { display: grid; gap: 0.625rem; }
+.lm-seq-block { display: grid; gap: 0.125rem; }
+.lm-seq-pos { font-size: 0.75rem; color: var(--ink-2); padding-left: 1.75rem; font-family: ui-monospace, Consolas, monospace; }
+.lm-seq-row { display: grid; grid-template-columns: 1.5rem repeat(10, minmax(0, 1fr)); gap: 0.1875rem; align-items: center; }
+.lm-seq-tag { font-size: 0.75rem; color: var(--ink-2); font-weight: 700; text-align: center; }
+.lm-base {
+  font-family: ui-monospace, Consolas, monospace; font-weight: 700; font-size: 1rem; text-align: center;
+  border-radius: 6px; padding: 0; min-width: 0; display: grid; place-items: center;
+}
+.lm-base-q { min-height: 1.9rem; background: var(--surface-2); color: var(--ink); }
+.lm-base-r { min-height: var(--tap); background: var(--surface); border: 1px solid var(--line); color: var(--ink); cursor: pointer; }
+.lm-base-r:disabled { cursor: default; }
+.lm-base-r.is-marked { background: var(--warn-soft); border-color: var(--warn); color: var(--warn); }
+.lm-base-r.is-diff { background: var(--bad-soft); border-color: var(--bad); color: var(--bad); }
+.lm-base-r.is-missed { outline: 3px solid var(--bad); outline-offset: -3px; }
+.lm-base-r.is-extra { background: var(--surface-2); text-decoration: line-through; }
+
 /* ---------- 法庭 ---------- */
 .rt-btn-small {
   min-height: 36px; min-width: 44px; padding: 0.25rem 0.75rem; border-radius: 999px; border: 1px solid var(--line);
@@ -406,3 +424,10 @@ a.ik-card { text-decoration: none; }
 .lm-review-wrote { margin: 0; font-size: 0.9375rem; color: var(--ink-2); }
 .lm-review-wrote span { color: var(--bad); }
 .lm-review-reminder { margin: 0; background: var(--ok-soft); border-radius: 8px; padding: 0.375rem 0.625rem; }
+
+/* ---------- 蠅蛆發育台 ---------- */
+.lm-badge-note { margin: 0; padding: 0.5rem 0.75rem; border-radius: 10px; background: var(--warn-soft); color: var(--warn); font-size: 0.875rem; font-weight: 700; }
+.lm-larva-days { display: grid; gap: 0.5rem; }
+.lm-larva-day { border: 1px solid var(--line); border-radius: 10px; padding: 0.5rem 0.625rem 0.625rem; margin: 0; }
+.lm-larva-day legend { font-weight: 700; font-size: 0.9375rem; padding: 0 0.25rem; }
+.lm-larva-day.is-wrong { background: var(--bad-soft); outline: 2px solid var(--bad); }

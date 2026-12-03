@@ -11,13 +11,13 @@
 // 教師設定：?gel=result 讓電泳台直接從讀膠開始；?hints=off 關閉法庭的提示升級。
 // 截圖或預覽用：?theme=dark／light 暫時切換外觀（不存檔）。
 
-import { h, mount } from "./dom.mjs";
-import { loadCase } from "./data.mjs";
-import { loadProgress, saveProgress, clearProgress, loadPrefs, savePrefs, applyPrefs } from "./store.mjs";
+import { h, mount, rich } from "./dom.mjs";
+import { loadCase, loadCaseIndex } from "./data.mjs";
+import { loadProgress, saveProgress, clearProgress, loadPrefs, savePrefs, applyPrefs, loadSession, saveSession } from "./store.mjs";
+import { resolveCase } from "./assign.mjs";
 import { shell, narration, focusHeading } from "./ui.mjs";
-import { renderBlood } from "./benches/blood.mjs";
-import { renderPedigree } from "./benches/pedigree.mjs";
-import { renderGel } from "./benches/gel.mjs";
+import { BENCH_INFO, benchOrder } from "./benches/registry.mjs";
+import { gelReads } from "./benches/gel.mjs";
 import { renderCourt, benchesDone } from "./court.mjs";
 import { renderClosed } from "./closed.mjs";
 import { downloadRecord } from "./record.mjs";
@@ -27,52 +27,94 @@ import { renderTeacher } from "./teacher.mjs";
 const root = document.getElementById("app");
 const params = new URLSearchParams(location.search);
 
-let C = null; // 案件資料
-let P = null; // 進度
+let INDEX = null; // 案件清單
+let S = null; // 這台裝置的組別與案件
+let C = null; // 目前案件的資料
+let P = null; // 目前案件的進度
 let prefs = loadPrefs();
 let sheetFromApp = false; // 證物是從證物袋點開的（關閉時用「上一頁」），還是直接開網址進來的
 
-const BENCHES = [
-  { id: "blood", icon: "🧫", title: "血型台", desc: "滴抗 A、抗 B 血清，判讀凝集" },
-  { id: "pedigree", icon: "🌳", title: "系譜台", desc: "讀訪談，標出誰患病、誰一定帶因" },
-  { id: "gel", icon: "🔬", title: "電泳台", desc: "點樣、通電、逐位點讀膠" },
-];
 const COURT = { icon: "⚖️", title: "法庭", desc: "組好推理鏈，送審判長審理" };
-const RENDER = { blood: renderBlood, pedigree: renderPedigree, gel: renderGel };
+/** 這一案的實驗台（清單＋說明）。 */
+const benchesOf = () => benchOrder(C).map((id) => ({ id, ...BENCH_INFO[id] }));
 
 const GROUP_RE = /^[0-9A-Za-z+\-,， ]{1,20}$/;
 
 start();
 
+function showFatal(e) {
+  mount(root, h("main", { class: "st-login" }, h("div", { class: "st-login-card" },
+    h("div", { class: "st-logo", "aria-hidden": "true" }, "⚠️"),
+    h("h1", null, "打不開案件"),
+    h("p", { class: "st-error", role: "alert" }, String(e.message ?? e)),
+    h("p", { class: "lm-help" }, "如果是直接雙擊開啟，請改用打包好的「實驗室懸案.html」；開發時請用 npm run dev。"),
+  )));
+}
+
 async function start() {
   applyPrefs(themeOverride(prefs));
   try {
-    C = await loadCase();
-  } catch (e) {
-    mount(root, h("main", { class: "st-login" }, h("div", { class: "st-login-card" },
-      h("div", { class: "st-logo", "aria-hidden": "true" }, "⚠️"),
-      h("h1", null, "打不開案件"),
-      h("p", { class: "st-error", role: "alert" }, String(e.message ?? e)),
-      h("p", { class: "lm-help" }, "如果是直接雙擊開啟，請改用打包好的「實驗室懸案.html」；開發時請用 npm run dev。"),
-    )));
-    return;
-  }
-  document.title = `實驗室懸案｜${C.title}`;
-  P = loadProgress(C.id);
-  if (params.get("teacher") === "1") {
-    if (!P.group) {
-      P.group = "教師測試";
-      P.teacher = true;
-      P.startedAt ??= Date.now();
+    INDEX = await loadCaseIndex();
+    S = loadSession();
+    // 舊版只存在第一案的進度裡：搬到新的 session
+    if (!S.group) {
+      const old = loadProgress("case01");
+      if (old.group) S = { group: old.group, teacher: !!old.teacher, caseId: "case01" };
     }
-    applyPreset(ctx(), params.get("preset"));
-    save();
+    const exists = (id) => INDEX.cases.some((c) => c.id === id && c.enabled !== false);
+    if (params.get("teacher") === "1") {
+      S.teacher = true;
+      S.group ??= "教師測試";
+      const want = params.get("case");
+      if (want && exists(want)) S.caseId = want;
+      if (!exists(S.caseId)) S.caseId = INDEX.cases[0].id;
+    } else if (S.group) {
+      // 學生：每次開啟都依目前網址重新決定案件（老師換了分配表也會跟上）；各案進度分開保存
+      if (S.teacher) S = { group: null, teacher: false, caseId: null };
+      else S.caseId = resolveCase(S.group, INDEX, params).caseId;
+    }
+    saveSession(S);
+    if (S.group) await openCase(S.caseId);
+    if (S.teacher) {
+      applyPreset(ctx(), params.get("preset"));
+      save();
+    }
+  } catch (e) {
+    showFatal(e);
+    return;
   }
   window.addEventListener("hashchange", render);
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") document.querySelector("[data-close-sheet]")?.click();
   });
   render();
+}
+
+/** 打開某一案：讀資料與這一案的進度，並記上目前的組別。 */
+async function openCase(id) {
+  C = await loadCase(id);
+  P = loadProgress(id);
+  P.group = S.group;
+  P.teacher = !!S.teacher;
+  P.startedAt ??= Date.now(); // 辦案時間從第一次進入這一案算起
+  document.title = `實驗室懸案｜${C.title}`;
+  save();
+}
+
+/** 教師切換案件。 */
+async function switchCase(id) {
+  S.caseId = id;
+  saveSession(S);
+  await openCase(id);
+  go("#/briefing");
+}
+
+function caseMeta() {
+  return INDEX.cases.find((c) => c.id === C?.id) ?? { no: 0, type: "", title: C?.title ?? "" };
+}
+
+function caseTag() {
+  return `案件 ${String(caseMeta().no).padStart(2, "0")}`;
 }
 
 function themeOverride(p) {
@@ -93,7 +135,10 @@ function go(hash, { replace = false } = {}) {
 
 /** 給各實驗台用的共用環境。 */
 function ctx() {
-  return { C, P, root, params, save, go, onSettings: openSettings, sub: () => (P.teacher ? "教師測試模式" : `組別 ${P.group}`) };
+  return {
+    C, P, root, params, save, go, onSettings: openSettings, INDEX, caseMeta: caseMeta(), caseTag: caseTag(), switchCase,
+    sub: () => (P.teacher ? `教師測試模式｜${caseTag()}` : `組別 ${P.group}｜${caseTag()}`),
+  };
 }
 
 // ---------- 路由 ----------
@@ -101,7 +146,8 @@ function ctx() {
 /** 記下第一次進入每一頁的時間（試玩時計算各階段花多久）。 */
 function markVisit(page, sub) {
   const key = page === "bench" ? `bench/${sub}` : page;
-  if (!["briefing", "bag", "bench/blood", "bench/pedigree", "bench/gel", "court", "closed"].includes(key)) return;
+  const ok = ["briefing", "bag", "court", "closed"].includes(key) || (page === "bench" && benchOrder(C).includes(sub));
+  if (!ok) return;
   P.timeline ??= {};
   if (P.timeline[key]) return;
   P.timeline[key] = Date.now();
@@ -110,12 +156,12 @@ function markVisit(page, sub) {
 
 function render() {
   const [, page = "", sub] = location.hash.replace(/^#/, "").split("/");
-  if (!P.group) return renderLogin();
+  if (!S.group || !C) return renderLogin();
   markVisit(page, sub);
   if (page === "briefing") return renderBriefing();
   if (page === "bag") return renderBag(sub);
   // 換到實驗台時 first: true（焦點移到標題）；實驗台內部每次操作的重畫不經過這裡
-  if (page === "bench" && RENDER[sub]) return RENDER[sub](ctx(), { first: true });
+  if (page === "bench" && benchOrder(C).includes(sub)) return BENCH_INFO[sub].render(ctx(), { first: true });
   if (page === "court") return renderCourt(ctx(), { first: true });
   if (page === "closed") return renderClosed(ctx(), { first: true });
   if (page === "teacher") return renderTeacher(ctx(), { first: true });
@@ -131,14 +177,20 @@ function renderLogin() {
     placeholder: "例如 12-15", "aria-describedby": "group-help group-err",
   });
   const err = h("p", { id: "group-err", class: "st-error", role: "alert", hidden: true });
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
     const v = input.value.trim();
     if (!v) return showErr("請輸入組別代碼。");
     if (!GROUP_RE.test(v)) return showErr("組別代碼只能用數字、英文字母和 - + , 這些符號。請不要輸入姓名。");
-    P.group = v;
-    P.teacher = false;
-    P.startedAt ??= Date.now(); // 辦案時間從第一次進入算起（換組別代碼不重算）
+    const r = resolveCase(v, INDEX, params);
+    S = { group: v, teacher: false, caseId: r.caseId };
+    saveSession(S);
+    try {
+      await openCase(r.caseId);
+    } catch (err2) {
+      return showFatal(err2);
+    }
+    P.assignedBy = r.source;
     save();
     go(P.seen.briefing ? "#/bag" : "#/briefing");
   };
@@ -152,7 +204,7 @@ function renderLogin() {
     h("form", { class: "st-login-card", onsubmit: submit, novalidate: true },
       h("div", { class: "st-logo", "aria-hidden": "true" }, "🔬"),
       h("h1", null, "實驗室懸案"),
-      h("p", { class: "st-sub" }, C.story?.subtitle ?? C.title),
+      h("p", { class: "st-sub" }, "鑑識推理遊戲：輸入組別代碼，領取你們的案件"),
       h("div", { class: "lm-field" },
         h("label", { for: "group" }, "組別代碼"),
         input,
@@ -177,7 +229,7 @@ function renderBriefing() {
     sub: ctx().sub(),
     onSettings: openSettings,
     main: [
-      h("div", null, h("span", { class: "lm-case-tag" }, "委託鑑定　案件 01")),
+      h("div", null, h("span", { class: "lm-case-tag" }, `委託鑑定　${caseTag()}`)),
       h("h1", { class: "lm-page-title" }, C.title),
       narration(st.narrator, st.opening, `${st.narrator.name}的簡報`),
     ],
@@ -198,9 +250,10 @@ function renderBag(openId) {
   const bag = C.story.evidenceBag;
   const opened = new Set(P.opened);
   const n = bag.filter((x) => opened.has(x.id)).length;
+  const BENCHES = benchesOf();
   const benchDone = BENCHES.filter((b) => benchStatus(b.id) === "done").length;
   const benchTotal = BENCHES.length;
-  const courtOpen = benchesDone(P) || P.teacher;
+  const courtOpen = benchesDone(P, C) || P.teacher;
   const submissions = P.court?.submissions?.length ?? 0;
 
   const evidenceList = h("ul", { class: "lm-list" }, bag.map((x) =>
@@ -237,7 +290,7 @@ function renderBag(openId) {
     sub: ctx().sub(),
     onSettings: openSettings,
     main: [
-      h("div", null, h("span", { class: "lm-case-tag" }, "委託鑑定　案件 01")),
+      h("div", null, h("span", { class: "lm-case-tag" }, `委託鑑定　${caseTag()}`)),
       h("h1", { class: "lm-page-title" }, "證物袋"),
       P.teacher && h("a", { class: "rt-btn st-block", href: "#/teacher", id: "bag-teacher" }, "🧑‍🏫 教師選單：跳頁、預設進度、作答情境、學生網址"),
       P.court?.closed && h("a", { class: "ik-card lm-item lm-court-item", href: "#/closed", id: "bag-closed" },
@@ -266,11 +319,11 @@ function renderBag(openId) {
 }
 
 function summaryOf(x) {
-  if (x.type === "bloodRecords" && P.benches?.blood?.done) return "嬰兒的血型已在血型台驗好";
+  if (x.type === "bloodRecords" && P.benches?.blood?.done) return "待鑑定者的血型已在血型台驗好";
   if (x.id === "X3" && P.benches?.gel?.done) return "已在電泳台完成 STR 判讀";
   if (x.intro) return x.intro;
   if (x.type === "screeningAndInterviews") return `篩檢通知 ${x.notices.length} 份、家族訪談紀錄 ${x.interviewGroups.length} 家`;
-  if (x.type === "quote") return "當晚值班護理師的書面陳述";
+  if (x.type === "quote") return x.summary ?? "當晚值班護理師的書面陳述";
   return x.text ?? "";
 }
 
@@ -318,7 +371,7 @@ function evidenceBody(x) {
             h("td", null, r.source ?? (tested ? "本實驗室血型台" : "—")),
           ))),
         ),
-        h("p", { class: "lm-note", style: "margin-top:.5rem" }, tested ? "兩名嬰兒的血型已在血型台驗好。" : "兩名嬰兒的血型，要到血型台自己驗。"),
+        h("p", { class: "lm-note", style: "margin-top:.5rem" }, tested ? "待鑑定者的血型已在血型台驗好。" : "待鑑定者的血型，要到血型台自己驗。"),
       );
     }
     case "screeningAndInterviews":
@@ -344,10 +397,11 @@ function evidenceBody(x) {
       const { loci, profiles } = C.evidence.str;
       return h("div", { class: "lm-paper" },
         h("p", null, x.text),
+        x.lines && h("ul", { class: "lm-notice-lines" }, x.lines.map((l) => h("li", null, rich(l)))),
         gelDone && h("table", { class: "lm-table", style: "margin-top:.5rem" },
           h("caption", { class: "lm-note", style: "text-align:left" }, "電泳台判讀結果（數字是重複次數）"),
           h("thead", null, h("tr", null, h("th", { scope: "col" }, "樣本"), loci.map((l) => h("th", { scope: "col" }, l.name)))),
-          h("tbody", null, [...C.benches.gel.technicianReads, ...C.babies].map((id) => h("tr", null,
+          h("tbody", null, [...C.benches.gel.technicianReads, ...gelReads(C)].map((id) => h("tr", null,
             h("th", { scope: "row" }, id), loci.map((_, i) => h("td", null, profiles[id][i].join(", ")))))),
         ),
       );
@@ -388,17 +442,18 @@ function openSettings() {
     P.teacher && h("button", { type: "button", class: "rt-btn primary", id: "settings-teacher", onclick: () => { close(); go("#/teacher"); } }, "教師選單"),
     h("button", { type: "button", class: "rt-btn", id: "settings-export", onclick: () => downloadRecord(C, P) }, "下載作答紀錄（目前進度）"),
     h("button", { type: "button", class: "rt-btn", onclick: () => {
-      P.group = null;
-      P.teacher = false;
-      save();
+      // 各案的進度保留在這台裝置；換回原本的代碼會回到原本的案子與進度
+      S = { group: null, teacher: false, caseId: null };
+      saveSession(S);
+      C = null;
       close();
       go("#/");
       render();
     } }, "換一個組別代碼"),
-    h("button", { type: "button", class: "rt-btn danger", onclick: () => {
-      if (!confirm("確定要重新開始這一案嗎？這台裝置上的進度會全部清除。")) return;
+    h("button", { type: "button", class: "rt-btn danger", onclick: async () => {
+      if (!confirm("確定要重新開始這一案嗎？這台裝置上這一案的進度會全部清除。")) return;
       clearProgress(C.id);
-      P = loadProgress(C.id);
+      await openCase(C.id);
       close();
       go("#/");
       render();

@@ -33,6 +33,23 @@ export function clearProgress(caseId) {
   }
 }
 
+/** 這台裝置目前的組別與案件：{ group, teacher, caseId }。各案件的進度另外存（loadProgress）。 */
+export function loadSession() {
+  try {
+    return { group: null, teacher: false, caseId: null, ...JSON.parse(localStorage.getItem(PREFIX + "session") ?? "{}") };
+  } catch {
+    return { group: null, teacher: false, caseId: null };
+  }
+}
+
+export function saveSession(s) {
+  try {
+    localStorage.setItem(PREFIX + "session", JSON.stringify(s));
+  } catch {
+    /* 讀寫不到就算了 */
+  }
+}
+
 const DEFAULT_PREFS = { fontScale: 1, reduceMotion: false, theme: "auto" };
 
 export function loadPrefs() {

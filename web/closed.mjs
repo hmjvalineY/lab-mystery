@@ -28,7 +28,7 @@ export function renderClosed(ctx, { first = false } = {}) {
     sub: ctx.sub(),
     onSettings: ctx.onSettings,
     main: [
-      h("div", null, h("span", { class: "lm-case-tag lm-case-closed" }, "結案　案件 01")),
+      h("div", null, h("span", { class: "lm-case-tag lm-case-closed" }, `結案　${ctx.caseTag ?? ""}`)),
       h("h1", { class: "lm-page-title" }, `結案揭曉：${C.title}`),
       h("section", { class: "lm-paper lm-reveal", "aria-label": "結案揭曉" },
         h("div", { class: "lm-story" }, C.story.closing.map((p) => h("p", null, rich(p))))),

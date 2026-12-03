@@ -16,6 +16,11 @@ const KIND = {
 };
 const LEVEL = ["① 反問", "② 指出證物", "③ 正確概念"];
 
+function conclusionLine(c) {
+  const opts = (k) => (c.conclusionOptions?.[k] ?? Object.keys(c.families ?? {})).join("／");
+  return Object.keys(c.solution ?? {}).map((k) => `${k}屬於〔${opts(k)}〕`).join("，");
+}
+
 export function renderCards(c) {
   const rs = c.reasoning ?? {};
   const st = rs.strengths ?? {};
@@ -23,7 +28,7 @@ export function renderCards(c) {
   const p = (...lines) => out.push(...lines);
 
   p(
-    `# 推論卡庫與法官語句：第一案「${c.title}」`,
+    `# 推論卡庫與法官語句：${c.story?.subtitle ?? c.title}`,
     "",
     "> **自動產生的審閱稿，請勿直接修改。** 內容在 [case.json](case.json) 的 `reasoning` 與 `judge`；改完後執行 `npm run cards` 重新產生，再跑 `npm run check` 檢查。",
     "> 迷思編號見 [迷思概念手冊_遺傳與鑑識篇.md](../../迷思概念手冊_遺傳與鑑識篇.md)。",
@@ -36,7 +41,7 @@ export function renderCards(c) {
     "",
     `強度選項：${Object.values(st).map((s) => `「${s}」`).join("、")}`,
     "",
-    "最後選結論：嬰兒甲屬於〔林家／陳家〕，嬰兒乙屬於〔林家／陳家〕。",
+    `最後選結論：${conclusionLine(c)}。`,
     "",
     "## 法官檢查順序（遇到第一個漏洞就退回，每次只說一個）",
     "",
@@ -111,14 +116,21 @@ export function renderCards(c) {
 
 const isMain = process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
 if (isMain) {
+  // 不給路徑：替案件清單裡的每一案產生
   const here = dirname(fileURLToPath(import.meta.url));
-  const casePath = resolve(process.argv[2] ?? resolve(here, "../cases/case01/case.json"));
-  const c = JSON.parse(readFileSync(casePath, "utf8"));
-  if (!c.cardsDoc) {
-    console.error("case.json 沒有設定 cardsDoc");
-    process.exit(1);
+  const casesDir = resolve(here, "../cases");
+  const paths = process.argv[2]
+    ? [resolve(process.argv[2])]
+    : JSON.parse(readFileSync(resolve(casesDir, "index.json"), "utf8")).cases.map((m) => resolve(casesDir, m.dir, "case.json"));
+  for (const casePath of paths) {
+    const c = JSON.parse(readFileSync(casePath, "utf8"));
+    if (!c.cardsDoc) {
+      console.error(`${casePath}：case.json 沒有設定 cardsDoc`);
+      process.exitCode = 1;
+      continue;
+    }
+    const target = resolve(dirname(casePath), c.cardsDoc);
+    writeFileSync(target, renderCards(c), "utf8");
+    console.log(`已產生 ${target}`);
   }
-  const target = resolve(dirname(casePath), c.cardsDoc);
-  writeFileSync(target, renderCards(c), "utf8");
-  console.log(`已產生 ${target}`);
 }
